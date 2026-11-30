@@ -45,4 +45,6 @@ class ApiEndpoints {
   static String get login => "$_v1/accounts/login/";
   static String get register => "$_v1/accounts/register/";
   static String get logout => "$_v1/accounts/logout/";
+  static String get passwordChange => "$_v1/accounts/password/change/";
+  static String get passwordReset => "$_v1/accounts/password/reset/";
 }
