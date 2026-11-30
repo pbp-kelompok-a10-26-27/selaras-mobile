@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import 'app_fonts.dart';
 
 /// Centralized Material 3 theme configuration for SELARAS Mobile.
 /// Implements color tokens and typography aligned with the web design system.
@@ -20,6 +21,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: AppFonts.sans,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.neutralSurface,
       appBarTheme: const AppBarTheme(
@@ -28,6 +30,7 @@ class AppTheme {
         elevation: 0,
         centerTitle: true,
         titleTextStyle: TextStyle(
+          fontFamily: AppFonts.sans,
           fontSize: 20,
           fontWeight: FontWeight.bold,
           color: Colors.white,
