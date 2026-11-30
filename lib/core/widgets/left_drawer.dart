@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../features/accounts/state/auth_scope.dart';
+import '../../features/accounts/widgets/logout.dart';
 import '../constants/app_colors.dart';
 import '../navigation/route_names.dart';
 
@@ -85,6 +87,7 @@ class LeftDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = ModalRoute.of(context)?.settings.name;
+    final user = AuthScope.of(context).user;
 
     return Drawer(
       child: ListView(
@@ -95,8 +98,8 @@ class LeftDrawer extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.end,
-              children: const [
-                Text(
+              children: [
+                const Text(
                   'SELARAS',
                   style: TextStyle(
                     fontSize: 24,
@@ -105,12 +108,16 @@ class LeftDrawer extends StatelessWidget {
                     letterSpacing: 1.2,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
-                  'Sustainable Habit Platform',
-                  style: TextStyle(fontSize: 13, color: Colors.white70),
+                  user == null
+                      ? 'Sustainable Habit Platform'
+                      : 'Hi, ${user.name}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: Colors.white70),
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
               ],
             ),
           ),
@@ -134,6 +141,25 @@ class LeftDrawer extends StatelessWidget {
               selected: current == entry.route,
               onTap: () => _go(context, entry.route),
             ),
+          const Divider(),
+          ListTile(
+            leading: Icon(
+              user == null ? Icons.login : Icons.logout,
+              color: AppColors.secondary500,
+            ),
+            title: Text(user == null ? 'Sign in' : 'Log out'),
+            onTap: () {
+              // The page's context outlives the drawer's
+              final navigator = Navigator.of(context);
+              final page = Scaffold.of(context).context;
+              navigator.pop();
+              if (user == null) {
+                navigator.pushNamed(AppRoutes.login);
+              } else {
+                confirmAndLogout(page);
+              }
+            },
+          ),
         ],
       ),
     );

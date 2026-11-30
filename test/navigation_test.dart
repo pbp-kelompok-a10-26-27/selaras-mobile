@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:selaras_mobile/core/network/api_check.dart';
-import 'package:selaras_mobile/main.dart';
+
+import 'support/fake_backend.dart';
 
 /// Drawer label -> the page title it opens.
 const modules = {
@@ -33,13 +34,10 @@ Future<void> _systemBack(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _pumpApp(WidgetTester tester) async {
-  // Tall surface so every drawer entry is visible without scrolling
-  tester.view.physicalSize = const Size(800, 2000);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(const SelarasApp());
-}
+/// Navigation is the same for guests, so no account is needed. The surface is
+/// tall so every drawer entry is visible without scrolling.
+Future<void> _pumpApp(WidgetTester tester) =>
+    pumpApp(tester, guest: true, size: const Size(800, 2000));
 
 void main() {
   setUp(() {
@@ -70,7 +68,10 @@ void main() {
         findsOneWidget,
         reason: '${entry.key} page should be open',
       );
-      expect(find.text('API checkpoint'), findsOneWidget);
+      // The account page is a real screen; the others are still checkpoints
+      if (entry.key != 'My Account') {
+        expect(find.text('API checkpoint'), findsOneWidget);
+      }
     }
   });
 
@@ -171,10 +172,10 @@ void main() {
     await _pumpApp(tester);
 
     await _openDrawer(tester);
-    await tester.tap(find.text('My Account'));
+    await tester.tap(find.text('Notifications').last);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('/api/v1/accounts/me/'), findsOneWidget);
+    expect(find.textContaining('/api/v1/notifications/'), findsOneWidget);
     expect(find.textContaining('DRF is reachable'), findsOneWidget);
   });
 }

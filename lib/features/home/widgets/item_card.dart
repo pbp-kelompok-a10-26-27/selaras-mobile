@@ -18,6 +18,11 @@ class ItemCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
+          if (item.onTap != null) {
+            item.onTap!(context);
+            return;
+          }
+
           // Display responsive SnackBar notification as specified in Tutorial 08
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()

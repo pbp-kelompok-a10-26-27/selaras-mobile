@@ -11,11 +11,15 @@ class ItemHomepage {
   /// Named route to open (see `AppRoutes`). Preferred over [targetScreen].
   final String? route;
 
+  /// Runs instead of navigating, for actions such as signing out.
+  final void Function(BuildContext context)? onTap;
+
   ItemHomepage(
     this.name,
     this.icon, {
     this.color = const Color(0xFF4C623F),
     this.targetScreen,
     this.route,
+    this.onTap,
   });
 }

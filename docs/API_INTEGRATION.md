@@ -14,6 +14,20 @@ This document details the REST API endpoints exposed by `selaras-web` and consum
 
 ## 2. Active DRF Endpoint Specifications
 
+### 2.0 Accounts (token authentication)
+All paths are under `/api/v1/accounts/`. Authenticated calls send `Authorization: Token <key>`.
+
+| Method | Path | Body | Success |
+| :--- | :--- | :--- | :--- |
+| `POST` | `register/` | `username`, `email`, `password`, `password_confirm` | `201 {token, user}` |
+| `POST` | `login/` | `username`, `password` | `200 {token, user}` (`429` after 5 failures, 15 min) |
+| `POST` | `logout/` | token | `204` |
+| `GET` | `me/` | token | `200` user |
+| `POST` | `password/change/` | token, `old_password`, `new_password`, `new_password_confirm` | `200 {token, user}` (old token revoked) |
+| `POST` | `password/reset/` | `email` | `200 {detail}` |
+
+The app keeps the session in secure storage (`lib/features/accounts/data/session_store.dart`).
+
 ### 2.1 Articles & Education
 * **Route:** `GET /api/v1/articles/`
 * **Response Payload Structure:**

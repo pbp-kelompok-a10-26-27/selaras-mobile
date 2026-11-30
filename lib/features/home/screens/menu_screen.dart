@@ -4,6 +4,8 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
 import '../../../core/widgets/info_card.dart';
 import '../../../core/widgets/left_drawer.dart';
+import '../../accounts/state/auth_scope.dart';
+import '../../accounts/widgets/logout.dart';
 import '../models/item_homepage.dart';
 import '../widgets/item_card.dart';
 
@@ -67,12 +69,27 @@ class MenuScreen extends StatelessWidget {
       color: AppColors.secondary800,
       route: AppRoutes.dashboard,
     ),
-    // Sign-out arrives with the accounts feature
-    ItemHomepage("Logout", Icons.logout, color: const Color(0xFFC0392B)),
   ];
+
+  /// The last card: sign out, or sign in while browsing as a guest.
+  static ItemHomepage _sessionItem(bool signedIn) => signedIn
+      ? ItemHomepage(
+          "Logout",
+          Icons.logout,
+          color: const Color(0xFFC0392B),
+          onTap: confirmAndLogout,
+        )
+      : ItemHomepage(
+          "Login",
+          Icons.login,
+          color: AppColors.primary600,
+          route: AppRoutes.login,
+        );
 
   @override
   Widget build(BuildContext context) {
+    final user = AuthScope.of(context).user;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -91,9 +108,15 @@ class MenuScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  InfoCard(title: 'Cohort', content: group),
-                  InfoCard(title: 'Application', content: appTitle),
-                  InfoCard(title: 'Course', content: term),
+                  Flexible(
+                    child: InfoCard(title: 'Cohort', content: group),
+                  ),
+                  Flexible(
+                    child: InfoCard(title: 'Application', content: appTitle),
+                  ),
+                  Flexible(
+                    child: InfoCard(title: 'Course', content: term),
+                  ),
                 ],
               ),
               const SizedBox(height: 24.0),
@@ -123,6 +146,18 @@ class MenuScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 10.0),
+              Text(
+                user == null
+                    ? 'Browsing as a guest'
+                    : 'Signed in as ${user.name}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12.0,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.secondary500,
+                ),
+              ),
               const SizedBox(height: 16.0),
 
               // GridView containing interactive ItemCards in a 3-column layout
@@ -134,7 +169,9 @@ class MenuScreen extends StatelessWidget {
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
                 crossAxisCount: 3,
-                children: items.map((ItemHomepage item) {
+                children: [...items, _sessionItem(user != null)].map((
+                  ItemHomepage item,
+                ) {
                   return ItemCard(item);
                 }).toList(),
               ),
