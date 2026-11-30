@@ -33,13 +33,19 @@ class ApiCheck {
 
   static const Duration timeout = Duration(seconds: 10);
 
-  static Future<ApiCheckResult> get(String url) async {
+  static Future<ApiCheckResult> get(String url, {String? token}) async {
     final client = clientFactory();
     try {
       final response = await client
-          .get(Uri.parse(url), headers: const {'Accept': 'application/json'})
+          .get(
+            Uri.parse(url),
+            headers: {
+              'Accept': 'application/json',
+              if (token != null) 'Authorization': 'Token $token',
+            },
+          )
           .timeout(timeout);
-      return describe(response);
+      return describe(response, signedIn: token != null);
     } on Exception catch (error) {
       return ApiCheckResult(
         ApiCheckStatus.failed,
@@ -51,7 +57,10 @@ class ApiCheck {
     }
   }
 
-  static ApiCheckResult describe(http.Response response) {
+  static ApiCheckResult describe(
+    http.Response response, {
+    bool signedIn = false,
+  }) {
     final code = response.statusCode;
     // DRF always answers in JSON; Django's own 404 page or a proxy error is HTML.
     final isJson = (response.headers['content-type'] ?? '').contains(
@@ -72,7 +81,9 @@ class ApiCheck {
     if (code == 401 || code == 403) {
       return ApiCheckResult(
         ApiCheckStatus.authRequired,
-        'DRF is reachable. HTTP $code: sign in with a token to see data.',
+        signedIn && code == 403
+            ? 'DRF is reachable. HTTP 403: your account has no access to this.'
+            : 'DRF is reachable. HTTP $code: sign in with a token to see data.',
         statusCode: code,
       );
     }

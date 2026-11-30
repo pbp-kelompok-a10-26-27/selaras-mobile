@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../features/accounts/state/auth_scope.dart';
+import '../constants/api_endpoints.dart';
 import '../constants/app_colors.dart';
 import '../network/api_check.dart';
 
@@ -17,14 +19,30 @@ class ApiCheckCard extends StatefulWidget {
 
 class _ApiCheckCardState extends State<ApiCheckCard> {
   late Future<ApiCheckResult> _future;
+  bool _started = false;
+  String? _token;
 
   @override
-  void initState() {
-    super.initState();
-    _future = ApiCheck.get(widget.url);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final token = AuthScope.maybeOf(context)?.token;
+    // Check again when the user signs in or out
+    if (!_started || token != _token) {
+      _started = true;
+      _token = token;
+      _future = _check();
+    }
   }
 
-  void _retry() => setState(() => _future = ApiCheck.get(widget.url));
+  Future<ApiCheckResult> _check() => ApiCheck.get(
+    widget.url,
+    // The token only ever goes to our own API
+    token: widget.url.startsWith('${ApiEndpoints.baseUrl}/') ? _token : null,
+  );
+
+  void _retry() => setState(() {
+    _future = _check();
+  });
 
   @override
   Widget build(BuildContext context) {
