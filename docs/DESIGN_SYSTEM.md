@@ -36,7 +36,8 @@ Color tokens are codified in `lib/core/constants/app_colors.dart`:
 ---
 
 ## 2. Typography Guidelines
-* **Typeface:** Plus Jakarta Sans
+* **Typeface:** Plus Jakarta Sans (bundled in `assets/fonts/`, SIL OFL)
+* **Display face:** Transcity for auth headings, fetched at runtime from the same CDN as the web (`lib/core/theme/app_fonts.dart`); falls back to Plus Jakarta Sans offline
 * **AppBar Title:** 20px, Bold, Contrast White
 * **Section Heading:** 18px, Bold, Foreground Dark
 * **Card Titles:** 12px, Bold
@@ -45,6 +46,7 @@ Color tokens are codified in `lib/core/constants/app_colors.dart`:
 ---
 
 ## 3. Reusable Component Catalog
+* **Auth components (`lib/features/accounts/widgets/`):** `AuthScaffold`, `AuthTextField`, `AuthButton`, `FormBanner`, `showToast`, `PasswordStrengthMeter`, `PasswordChecklist`, `RecoverySteps`, `SuccessCheck`, `FloatingArt`, `FallingLeaves`. Their looping and entry animations respect the system's reduce-motion setting.
 * **InfoCard (`lib/core/widgets/info_card.dart`):** Elevated card container featuring a crisp border and structured title/content pairs for at-a-glance metrics.
 * **ItemCard (`lib/features/home/widgets/item_card.dart`):** Interactive Material card incorporating InkWell touch ripples, high-contrast iconography, and floating SnackBar feedback.
 * **LeftDrawer (`lib/core/widgets/left_drawer.dart`):** Global drawer navigation presenting brand headers and unified routing entries for each domain module.

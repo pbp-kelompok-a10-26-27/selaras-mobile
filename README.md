@@ -60,7 +60,7 @@ Each group member owns and maintains the user interface, state management, and A
 * **Donor Wall:** Public acknowledgment wall honoring individual contributions.
 
 ### 5. Accounts, Help Desk & Core (`lib/features/helpdesk/` & `lib/core/`) — *Steven Dyanizha Ananda*
-* **Authentication & Profile:** User registration, login, logout, and persistent session/cookie management.
+* **Authentication & Profile:** User registration, login, logout, password change and reset, with the API token kept in secure storage.
 * **Help Desk:** Support ticket submission with severity categorization, FAQ access, and ticket response tracking.
 * **Shared Core Infrastructure:** Global navigation drawer, Material 3 theme system, unified API constants, error handling, and CI pipeline.
 
@@ -93,9 +93,12 @@ Backend endpoints are implemented and live on the `selaras-web` service. Mobile 
 | **Donations** | `GET` | `/api/v1/donations/campaigns/` | Retrieve donation campaigns, fundraising targets, and collected amounts |
 | **Feed** | `GET` | `/api/v1/feeds/posts/` | Retrieve community feed posts, author info, like counts, and comments |
 | **Help Desk** | `GET` | `/api/v1/helpdesk/tickets/` | Retrieve personal support tickets and resolution statuses |
-| **Accounts** | `POST` | `/accounts/login/` | Authenticate user credentials and establish session cookie |
-| **Accounts** | `POST` | `/accounts/register/` | Register new user account |
-| **Accounts** | `POST` | `/accounts/logout/` | Terminate active user session |
+| **Accounts** | `POST` | `/api/v1/accounts/login/` | Exchange credentials for an API token |
+| **Accounts** | `POST` | `/api/v1/accounts/register/` | Register a new account and receive its token |
+| **Accounts** | `POST` | `/api/v1/accounts/logout/` | Revoke the API token |
+| **Accounts** | `GET` | `/api/v1/accounts/me/` | Retrieve the signed-in user's profile |
+| **Accounts** | `POST` | `/api/v1/accounts/password/change/` | Change the password and receive a new token |
+| **Accounts** | `POST` | `/api/v1/accounts/password/reset/` | Email a password reset link |
 
 > **Network Configuration Note:** Local backend runs on `http://127.0.0.1:8000` (or `http://10.0.2.2:8000` when executing inside the Android Emulator). The production backend is accessible at `https://steven-dyanizha-selaras-web.pws.cs.ui.ac.id`.
 
