@@ -35,6 +35,9 @@ class ApiEndpoints {
   static String get feedPosts => "$_v1/feeds/posts/";
   static String get helpdesk => "$_v1/helpdesk/";
   static String get helpdeskTickets => "$_v1/helpdesk/tickets/";
+  static String get ticketStats => "${helpdeskTickets}stats/";
+  static String ticket(String id) => "$helpdeskTickets$id/";
+  static String ticketMessages(String id) => "${ticket(id)}messages/";
 
   // Token-protected modules (answer 401 without an `Authorization: Token` header)
   static String get accountProfile => "$_v1/accounts/me/";
