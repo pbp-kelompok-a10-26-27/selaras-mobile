@@ -25,6 +25,8 @@ import 'features/helpdesk/screens/helpdesk_screen.dart';
 import 'features/helpdesk/screens/ticket_detail_screen.dart';
 import 'features/home/screens/menu_screen.dart';
 import 'features/notifications/screens/notifications_screen.dart';
+import 'features/notifications/state/unread_controller.dart';
+import 'features/notifications/state/unread_scope.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +48,8 @@ class SelarasApp extends StatefulWidget {
 class _SelarasAppState extends State<SelarasApp> {
   late final AuthController _auth = widget.auth ?? AuthController();
   final _navigator = GlobalKey<NavigatorState>();
+  late final UnreadController _unread = UnreadController(_auth);
+  late final AppLifecycleListener _lifecycle;
   bool _wasSignedIn = false;
 
   /// A session the server rejected sends the user back to sign in from
@@ -62,12 +66,19 @@ class _SelarasAppState extends State<SelarasApp> {
     super.initState();
     _wasSignedIn = _auth.isSignedIn;
     _auth.addListener(_onAuthChanged);
+    // No checking for new notifications while the app is out of sight
+    _lifecycle = AppLifecycleListener(
+      onHide: _unread.pause,
+      onShow: _unread.resume,
+    );
     if (_auth.status == AuthStatus.restoring) unawaited(_auth.restore());
   }
 
   @override
   void dispose() {
     _auth.removeListener(_onAuthChanged);
+    _lifecycle.dispose();
+    _unread.dispose();
     if (widget.auth == null) _auth.dispose();
     super.dispose();
   }
@@ -76,31 +87,34 @@ class _SelarasAppState extends State<SelarasApp> {
   Widget build(BuildContext context) {
     return AuthScope(
       controller: _auth,
-      child: MaterialApp(
-        navigatorKey: _navigator,
-        title: 'SELARAS Mobile',
-        theme: AppTheme.lightTheme,
-        initialRoute: AppRoutes.home,
-        routes: {
-          AppRoutes.home: (_) => AuthGate(home: (_) => MenuScreen()),
-          AppRoutes.login: (_) => const LoginScreen(),
-          AppRoutes.register: (_) => const RegisterScreen(),
-          AppRoutes.forgotPassword: (_) => const ForgotPasswordScreen(),
-          AppRoutes.changePassword: (_) => const ChangePasswordScreen(),
-          AppRoutes.accounts: (_) => const AccountsScreen(),
-          AppRoutes.editProfile: (_) => const EditProfileScreen(),
-          AppRoutes.badges: (_) => const BadgesScreen(),
-          AppRoutes.articles: (_) => const ArticlesScreen(),
-          AppRoutes.challenges: (_) => const ChallengesScreen(),
-          AppRoutes.feed: (_) => const FeedScreen(),
-          AppRoutes.donations: (_) => const DonationsScreen(),
-          AppRoutes.helpdesk: (_) => const HelpdeskScreen(),
-          AppRoutes.createTicket: (_) => const CreateTicketScreen(),
-          AppRoutes.ticket: (_) => const TicketDetailScreen(),
-          AppRoutes.notifications: (_) => const NotificationsScreen(),
-          AppRoutes.dashboard: (_) => const DashboardScreen(),
-        },
-        debugShowCheckedModeBanner: false,
+      child: UnreadScope(
+        controller: _unread,
+        child: MaterialApp(
+          navigatorKey: _navigator,
+          title: 'SELARAS Mobile',
+          theme: AppTheme.lightTheme,
+          initialRoute: AppRoutes.home,
+          routes: {
+            AppRoutes.home: (_) => AuthGate(home: (_) => MenuScreen()),
+            AppRoutes.login: (_) => const LoginScreen(),
+            AppRoutes.register: (_) => const RegisterScreen(),
+            AppRoutes.forgotPassword: (_) => const ForgotPasswordScreen(),
+            AppRoutes.changePassword: (_) => const ChangePasswordScreen(),
+            AppRoutes.accounts: (_) => const AccountsScreen(),
+            AppRoutes.editProfile: (_) => const EditProfileScreen(),
+            AppRoutes.badges: (_) => const BadgesScreen(),
+            AppRoutes.articles: (_) => const ArticlesScreen(),
+            AppRoutes.challenges: (_) => const ChallengesScreen(),
+            AppRoutes.feed: (_) => const FeedScreen(),
+            AppRoutes.donations: (_) => const DonationsScreen(),
+            AppRoutes.helpdesk: (_) => const HelpdeskScreen(),
+            AppRoutes.createTicket: (_) => const CreateTicketScreen(),
+            AppRoutes.ticket: (_) => const TicketDetailScreen(),
+            AppRoutes.notifications: (_) => const NotificationsScreen(),
+            AppRoutes.dashboard: (_) => const DashboardScreen(),
+          },
+          debugShowCheckedModeBanner: false,
+        ),
       ),
     );
   }

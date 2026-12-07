@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../features/notifications/state/unread_scope.dart';
 import '../constants/app_colors.dart';
 import '../navigation/route_names.dart';
 import '../navigation/top_level.dart';
@@ -28,8 +29,25 @@ class AppBottomNav extends StatelessWidget {
 
   const AppBottomNav({super.key, required this.current, this.onSelected});
 
+  /// The tab's icon, with the unread count on the bell.
+  Widget _icon(AppTab tab, Color color, int unread) {
+    final icon = Icon(tab.icon, color: color);
+    if (tab != AppTab.notifications || unread == 0) return icon;
+    return Badge(
+      backgroundColor: AppColors.tertiary900,
+      textColor: AppColors.neutral50,
+      label: Text(
+        unread > 99 ? '99+' : '$unread',
+        key: const Key('unread-badge'),
+        semanticsLabel: '$unread belum dibaca',
+      ),
+      child: icon,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final unread = UnreadScope.maybeOf(context)?.count ?? 0;
     return DecoratedBox(
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: AppColors.neutral400)),
@@ -67,8 +85,8 @@ class AppBottomNav extends StatelessWidget {
           destinations: [
             for (final tab in AppTab.values)
               NavigationDestination(
-                icon: Icon(tab.icon, color: AppColors.neutral800),
-                selectedIcon: Icon(tab.icon, color: AppColors.secondary800),
+                icon: _icon(tab, AppColors.neutral800, unread),
+                selectedIcon: _icon(tab, AppColors.secondary800, unread),
                 label: tab.label,
               ),
           ],
