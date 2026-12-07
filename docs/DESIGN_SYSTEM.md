@@ -56,7 +56,7 @@ Use these before writing a new one.
 | `AppTextField` | Outlined input with icon, error, helper, optional counter and password toggle |
 | `AppSelectField` | Dropdown that opens its choices in a bottom sheet |
 | `showAppSheet`, `showConfirmSheet`, `showOptionSheet` | Bottom sheets, in place of dialogs |
-| `AppBottomNav` | Bottom bar: Beranda, Bantuan, Notifikasi, Akun |
+| `AppBottomNav` | Bottom bar: Beranda, Bantuan, Notifikasi (with the unread count), Akun |
 | `AppChoiceChips` | Pill filters |
 | `AppCard`, `AppSectionTitle`, `AppMenuRow` | Panels, headings and menu lists |
 | `AppProgressBar` | Progress with a spoken percentage |
@@ -76,6 +76,8 @@ Use these before writing a new one.
 
 * **Help desk (`lib/features/helpdesk/widgets/`):** `StatusOverview`, `TicketCard`, `TicketPill`, `TicketDetailView`, `MessageBubble`, `ReplyComposer`, `AttachmentImage`.
 * **`AppBackdrop`** (`lib/core/widgets/app_backdrop.dart`) is the green header shared by the module pages.
+
+* **Notifications (`lib/features/notifications/widgets/`):** `NotificationTile` (swipe or hold to mark read), `NotificationAvatar`, `NotificationDetail`.
 
 ### 3.3 Responsive layout
 * From `Breakpoints.wide` (720px, in `lib/core/theme/breakpoints.dart`) the account and photo-crop pages use two panes.

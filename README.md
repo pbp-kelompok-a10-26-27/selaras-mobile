@@ -97,6 +97,10 @@ Backend endpoints are implemented and live on the `selaras-web` service. Mobile 
 | **Help Desk** | `GET` | `/api/v1/helpdesk/tickets/stats/` | Count tickets per status and priority |
 | **Help Desk** | `GET`, `DELETE` | `/api/v1/helpdesk/tickets/<id>/` | Read or delete one ticket |
 | **Help Desk** | `GET`, `POST` | `/api/v1/helpdesk/tickets/<id>/messages/` | Read and reply to the conversation |
+| **Notifications** | `GET` | `/api/v1/notifications/` | Retrieve the inbox, optionally unread only |
+| **Notifications** | `GET` | `/api/v1/notifications/unread-count/` | Count unread notifications for the bell |
+| **Notifications** | `POST` | `/api/v1/notifications/<id>/read/` | Mark one notification read |
+| **Notifications** | `POST` | `/api/v1/notifications/read-all/` | Mark every notification read |
 | **Accounts** | `POST` | `/api/v1/accounts/login/` | Exchange credentials for an API token |
 | **Accounts** | `POST` | `/api/v1/accounts/register/` | Register a new account and receive its token |
 | **Accounts** | `POST` | `/api/v1/accounts/logout/` | Revoke the API token |

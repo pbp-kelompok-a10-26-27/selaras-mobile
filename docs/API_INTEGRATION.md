@@ -115,3 +115,15 @@ Limits: subject 200 characters, description and reply 5000, 5 attachments per ti
 `status` is one of `open`, `in_progress`, `resolved`, `closed`; `priority` is `low`, `normal` or `high`. A reply to a ticket that no longer accepts them is answered with `403` or `409`.
 
 The app sends the token only to `ApiEndpoints.baseUrl`: uploaded screenshots are fetched by path on that host, and image links load without it. Uploads get two minutes before timing out.
+
+### 2.6 Notifications
+Every route needs the `Authorization: Token <key>` header and only reaches your own notifications.
+
+| Method | Route | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/notifications/` | Paginated inbox, newest first, with the total `unread`. Query: `show=unread`, `page` |
+| `GET` | `/api/v1/notifications/unread-count/` | `{"unread": n}` |
+| `POST` | `/api/v1/notifications/<uuid>/read/` | Mark one read; answers with the remaining `unread` |
+| `POST` | `/api/v1/notifications/read-all/` | Mark all read |
+
+`url` is a website path (or empty). The app maps it to its own page in `notification_target.dart` and ignores anything else. The unread count is checked every minute while the app is on screen; there are no push notifications.
