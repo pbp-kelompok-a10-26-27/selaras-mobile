@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
 import '../../../core/theme/app_fonts.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/widgets/app_backdrop.dart';
 import '../../../core/widgets/app_bottom_nav.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
@@ -185,7 +186,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    gradient: accountGradient,
+                    gradient: brandGradient,
                     borderRadius: BorderRadius.circular(22),
                   ),
                   child: _identity(user, profile),
@@ -245,7 +246,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           right: 0,
           top: 0,
           bottom: 64,
-          child: ExcludeSemantics(child: _Backdrop()),
+          child: AppBackdrop(),
         ),
         Center(
           child: ConstrainedBox(
@@ -379,44 +380,6 @@ class _AccountsScreenState extends State<AccountsScreen> {
           SizedBox(height: 12),
           AppSkeleton(height: 130),
         ],
-      ),
-    );
-  }
-}
-
-/// The header's background: the gradient with a few faint leaves.
-class _Backdrop extends StatelessWidget {
-  const _Backdrop();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget leaf(IconData icon, double size, double turns) => Transform.rotate(
-      angle: turns,
-      child: Icon(
-        icon,
-        size: size,
-        color: AppColors.primary300.withValues(alpha: 0.16),
-      ),
-    );
-
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(gradient: accountGradient),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -18,
-              top: -10,
-              child: leaf(LucideIcons.leaf, 120, 0.3),
-            ),
-            Positioned(
-              left: -24,
-              bottom: -14,
-              child: leaf(LucideIcons.leaf, 90, -1.1),
-            ),
-          ],
-        ),
       ),
     );
   }

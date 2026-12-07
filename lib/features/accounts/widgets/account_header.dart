@@ -12,14 +12,6 @@ import '../models/app_user.dart';
 import '../models/profile_summary.dart';
 import 'profile_avatar.dart';
 
-/// The forest-green wash behind the account header. White text on every stop
-/// is well above 4.5:1.
-const LinearGradient accountGradient = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [AppColors.secondary700, AppColors.secondary500],
-);
-
 /// Puts [value] on the clipboard and says so.
 Future<void> copyToClipboard(
   BuildContext context,
@@ -35,7 +27,7 @@ Future<void> copyToClipboard(
   );
 }
 
-/// Who is signed in, drawn in white on [accountGradient].
+/// Who is signed in, drawn in white on [brandGradient].
 class AccountIdentity extends StatelessWidget {
   final AppUser user;
   final int percent;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_backdrop.dart';
 import '../../../core/widgets/app_bottom_sheet.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_choice_chips.dart';
@@ -12,7 +13,6 @@ import '../../../core/widgets/motion.dart';
 import '../models/badge_collection.dart';
 import '../state/auth_scope.dart';
 import '../state/profile_controller.dart';
-import '../widgets/account_header.dart';
 import '../widgets/badge_actions.dart';
 import '../widgets/badge_medal.dart';
 
@@ -166,7 +166,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
       key: const Key('badge-showcase'),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: accountGradient,
+        gradient: brandGradient,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
