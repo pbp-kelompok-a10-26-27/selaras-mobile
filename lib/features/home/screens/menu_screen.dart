@@ -59,7 +59,7 @@ class MenuScreen extends StatelessWidget {
       route: AppRoutes.helpdesk,
     ),
     ItemHomepage(
-      "Notifications",
+      "Notifikasi",
       Icons.notifications,
       color: AppColors.primary800,
       route: AppRoutes.notifications,

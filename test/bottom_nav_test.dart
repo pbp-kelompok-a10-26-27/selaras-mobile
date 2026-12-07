@@ -42,7 +42,7 @@ void main() {
     await tapAndSettle(tester, tab('Bantuan'));
     expect(title('Bantuan'), findsOneWidget);
     await tapAndSettle(tester, tab('Notifikasi'));
-    expect(title('Notifications'), findsOneWidget);
+    expect(title('Notifikasi'), findsOneWidget);
 
     // One back press returns home
     await tester.binding.handlePopRoute();

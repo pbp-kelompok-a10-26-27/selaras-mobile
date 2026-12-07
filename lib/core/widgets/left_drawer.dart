@@ -58,7 +58,7 @@ class LeftDrawer extends StatelessWidget {
     ),
     _DrawerEntry(
       Icons.notifications_outlined,
-      'Notifications',
+      'Notifikasi',
       AppRoutes.notifications,
     ),
     _DrawerEntry(

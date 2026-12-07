@@ -14,7 +14,7 @@ const modules = {
   'Community Feed': 'Community Feed',
   'Green Donations': 'Green Donations',
   'Pusat Bantuan': 'Bantuan',
-  'Notifications': 'Notifications',
+  'Notifikasi': 'Notifikasi',
   'Admin Dashboard': 'Admin Dashboard',
 };
 
@@ -57,7 +57,12 @@ void main() {
 
     for (final entry in modules.entries) {
       await _openDrawer(tester);
-      await tester.tap(find.text(entry.key));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Drawer),
+          matching: find.text(entry.key),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(
@@ -68,8 +73,12 @@ void main() {
         findsOneWidget,
         reason: '${entry.key} page should be open',
       );
-      // Accounts and help desk are real screens; the rest are checkpoints
-      if (entry.key != 'Akun Saya' && entry.key != 'Pusat Bantuan') {
+      // Accounts, help desk and notifications are real screens
+      if (!const {
+        'Akun Saya',
+        'Pusat Bantuan',
+        'Notifikasi',
+      }.contains(entry.key)) {
         expect(find.text('API checkpoint'), findsOneWidget);
       }
     }
@@ -85,7 +94,7 @@ void main() {
       'Feed': 'Community Feed',
       'Donations': 'Green Donations',
       'Bantuan': 'Bantuan',
-      'Notifications': 'Notifications',
+      'Notifikasi': 'Notifikasi',
       'Dashboard': 'Admin Dashboard',
     };
 
@@ -169,10 +178,10 @@ void main() {
     await _pumpApp(tester);
 
     await _openDrawer(tester);
-    await tester.tap(find.text('Notifications').last);
+    await tester.tap(find.text('Green Donations').last);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('/api/v1/notifications/'), findsOneWidget);
+    expect(find.textContaining('/api/v1/donations/'), findsOneWidget);
     expect(find.textContaining('DRF is reachable'), findsOneWidget);
   });
 }
