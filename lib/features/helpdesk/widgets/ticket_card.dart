@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_card.dart';
 import '../models/ticket.dart';
-import '../utils/relative_time.dart';
+import '../../../core/utils/relative_time.dart';
 import 'ticket_badges.dart';
 
 /// One ticket in the list.

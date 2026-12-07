@@ -14,7 +14,7 @@ import '../models/ticket.dart';
 import '../screens/image_viewer_screen.dart';
 import '../state/reply_drafts.dart';
 import '../state/ticket_detail_controller.dart';
-import '../utils/relative_time.dart';
+import '../../../core/utils/relative_time.dart';
 import 'attachment_thumb.dart';
 import 'message_bubble.dart';
 import 'reply_composer.dart';

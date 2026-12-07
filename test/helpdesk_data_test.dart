@@ -11,7 +11,7 @@ import 'package:selaras_mobile/features/helpdesk/models/ticket.dart';
 import 'package:selaras_mobile/features/helpdesk/state/ticket_detail_controller.dart';
 import 'package:selaras_mobile/features/helpdesk/state/ticket_list_controller.dart';
 import 'package:selaras_mobile/features/helpdesk/utils/attachment_rules.dart';
-import 'package:selaras_mobile/features/helpdesk/utils/relative_time.dart';
+import 'package:selaras_mobile/core/utils/relative_time.dart';
 
 import 'support/fake_backend.dart';
 import 'support/fake_helpdesk.dart';

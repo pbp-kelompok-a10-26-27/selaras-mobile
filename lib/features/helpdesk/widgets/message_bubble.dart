@@ -8,7 +8,7 @@ import '../../../core/widgets/app_bottom_sheet.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/motion.dart';
 import '../models/ticket.dart';
-import '../utils/relative_time.dart';
+import '../../../core/utils/relative_time.dart';
 
 /// One message of the conversation. Swipe it to the right, hold it or use the
 /// arrow button to quote it.
