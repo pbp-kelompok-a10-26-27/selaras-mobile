@@ -99,6 +99,11 @@ Backend endpoints are implemented and live on the `selaras-web` service. Mobile 
 | **Accounts** | `GET` | `/api/v1/accounts/me/` | Retrieve the signed-in user's profile |
 | **Accounts** | `POST` | `/api/v1/accounts/password/change/` | Change the password and receive a new token |
 | **Accounts** | `POST` | `/api/v1/accounts/password/reset/` | Email a password reset link |
+| **Accounts** | `PATCH` | `/api/v1/accounts/me/` | Edit name, email and bio |
+| **Accounts** | `GET` | `/api/v1/accounts/me/summary/` | Profile completion, ticket numbers and impact |
+| **Accounts** | `POST` `DELETE` | `/api/v1/accounts/me/avatar/` | Upload or remove the profile photo |
+| **Accounts** | `GET` | `/api/v1/accounts/me/badges/` | Earned and locked badges |
+| **Accounts** | `POST` | `/api/v1/accounts/me/badges/featured/` | Choose the badge shown beside the name |
 
 > **Network Configuration Note:** Local backend runs on `http://127.0.0.1:8000` (or `http://10.0.2.2:8000` when executing inside the Android Emulator). The production backend is accessible at `https://steven-dyanizha-selaras-web.pws.cs.ui.ac.id`.
 

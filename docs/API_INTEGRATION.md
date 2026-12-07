@@ -23,6 +23,12 @@ All paths are under `/api/v1/accounts/`. Authenticated calls send `Authorization
 | `POST` | `login/` | `username`, `password` | `200 {token, user}` (`429` after 5 failures, 15 min) |
 | `POST` | `logout/` | token | `204` |
 | `GET` | `me/` | token | `200` user |
+| `PATCH` | `me/` | token, `first_name`, `last_name`, `email`, `bio` | `200` user |
+| `GET` | `me/summary/` | token | `200 {completion, stats, impact}` |
+| `POST` | `me/avatar/` | token, multipart `avatar` (max 2 MB) | `200` user |
+| `DELETE` | `me/avatar/` | token | `204` |
+| `GET` | `me/badges/` | token | `200 {earned, locked, featured, total}` |
+| `POST` | `me/badges/featured/` | token, `user_badge` (id or `null`) | `200 {featured}` |
 | `POST` | `password/change/` | token, `old_password`, `new_password`, `new_password_confirm` | `200 {token, user}` (old token revoked) |
 | `POST` | `password/reset/` | `email` | `200 {detail}` |
 
