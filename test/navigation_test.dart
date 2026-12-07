@@ -68,8 +68,8 @@ void main() {
         findsOneWidget,
         reason: '${entry.key} page should be open',
       );
-      // The account page is a real screen; the others are still checkpoints
-      if (entry.key != 'My Account') {
+      // Accounts and Donations have moved beyond the checkpoint.
+      if (entry.key != 'My Account' && entry.key != 'Green Donations') {
         expect(find.text('API checkpoint'), findsOneWidget);
       }
     }
