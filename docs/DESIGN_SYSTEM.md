@@ -74,11 +74,15 @@ Use these before writing a new one.
 * **ItemCard (`lib/features/home/widgets/item_card.dart`):** Interactive Material card incorporating InkWell touch ripples, high-contrast iconography, and floating SnackBar feedback.
 * **LeftDrawer (`lib/core/widgets/left_drawer.dart`):** Global drawer navigation presenting brand headers and unified routing entries for each domain module.
 
+* **Help desk (`lib/features/helpdesk/widgets/`):** `StatusOverview`, `TicketCard`, `TicketPill`, `TicketDetailView`, `MessageBubble`, `ReplyComposer`, `AttachmentImage`.
+* **`AppBackdrop`** (`lib/core/widgets/app_backdrop.dart`) is the green header shared by the module pages.
+
 ### 3.3 Responsive layout
 * From `Breakpoints.wide` (720px, in `lib/core/theme/breakpoints.dart`) the account and photo-crop pages use two panes.
 * Content columns stop at a readable width (560px; 720px for the badge grid).
 * Grids choose their column count from the space and the user's text size.
-* Account pages use `AppColors.secondary700` for their headers.
+* Account and help desk pages use `AppColors.secondary700` for their headers.
+* The help desk shows the list and the open ticket side by side from the same breakpoint.
 
 ---
 

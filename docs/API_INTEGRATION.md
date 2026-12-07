@@ -99,16 +99,19 @@ The app keeps the session in secure storage (`lib/features/accounts/data/session
   ```
 
 ### 2.5 Help Desk & Support
-* **Route:** `GET /api/v1/helpdesk/tickets/`
-* **Response Payload Structure:**
-  ```json
-  [
-    {
-      "id": 1,
-      "title": "Inquiry regarding point calculation",
-      "status": "OPEN",
-      "priority": "MEDIUM",
-      "created_at": "2026-11-20T11:00:00Z"
-    }
-  ]
-  ```
+Every route needs the `Authorization: Token <key>` header. Users see their own tickets; admins see all of them.
+
+| Method | Route | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/helpdesk/tickets/` | Paginated list. Query: `status`, `priority`, `search`, `sort` (`-created_at`, `created_at`, `-priority`, `priority`), `page` |
+| `POST` | `/api/v1/helpdesk/tickets/` | Multipart: `subject`, `description`, `priority`, repeated `attachments` files and `image_links` |
+| `GET` | `/api/v1/helpdesk/tickets/stats/` | Counts per status and priority |
+| `GET`, `DELETE` | `/api/v1/helpdesk/tickets/<uuid>/` | Detail with attachments and `can_reply`; delete |
+| `GET`, `POST` | `/api/v1/helpdesk/tickets/<uuid>/messages/` | Conversation (a plain list); reply with `message` and optional `reply_to` |
+| `GET` | `/api/v1/helpdesk/attachments/<id>/` | Bytes of an uploaded screenshot |
+
+Limits: subject 200 characters, description and reply 5000, 5 attachments per ticket, 5 MB each (JPG, PNG, WebP, GIF), links 500 characters (`http` or `https`).
+
+`status` is one of `open`, `in_progress`, `resolved`, `closed`; `priority` is `low`, `normal` or `high`. A reply to a ticket that no longer accepts them is answered with `403` or `409`.
+
+The app sends the token only to `ApiEndpoints.baseUrl`: uploaded screenshots are fetched by path on that host, and image links load without it. Uploads get two minutes before timing out.

@@ -93,6 +93,10 @@ Backend endpoints are implemented and live on the `selaras-web` service. Mobile 
 | **Donations** | `GET` | `/api/v1/donations/campaigns/` | Retrieve donation campaigns, fundraising targets, and collected amounts |
 | **Feed** | `GET` | `/api/v1/feeds/posts/` | Retrieve community feed posts, author info, like counts, and comments |
 | **Help Desk** | `GET` | `/api/v1/helpdesk/tickets/` | Retrieve personal support tickets and resolution statuses |
+| **Help Desk** | `POST` | `/api/v1/helpdesk/tickets/` | Open a ticket with priority and screenshots |
+| **Help Desk** | `GET` | `/api/v1/helpdesk/tickets/stats/` | Count tickets per status and priority |
+| **Help Desk** | `GET`, `DELETE` | `/api/v1/helpdesk/tickets/<id>/` | Read or delete one ticket |
+| **Help Desk** | `GET`, `POST` | `/api/v1/helpdesk/tickets/<id>/messages/` | Read and reply to the conversation |
 | **Accounts** | `POST` | `/api/v1/accounts/login/` | Exchange credentials for an API token |
 | **Accounts** | `POST` | `/api/v1/accounts/register/` | Register a new account and receive its token |
 | **Accounts** | `POST` | `/api/v1/accounts/logout/` | Revoke the API token |
