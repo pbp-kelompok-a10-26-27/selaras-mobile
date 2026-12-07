@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -133,41 +134,74 @@ class AuthApi {
   Future<Map<String, dynamic>> send(
     http.BaseRequest request, {
     String? token,
+    Duration limit = timeout,
   }) async {
-    request
-      ..headers['Accept'] = 'application/json'
-      // A redirect would silently turn a POST into something else
-      ..followRedirects = false;
+    final data = await sendJson(request, token: token, limit: limit);
+    if (data == null) return const {};
+    if (data is Map<String, dynamic>) return data;
+    throw const AuthException(_unexpected);
+  }
+
+  /// Like [send] for endpoints that answer with any JSON, such as a list.
+  /// `null` means `204 No Content`.
+  Future<Object?> sendJson(
+    http.BaseRequest request, {
+    String? token,
+    Duration limit = timeout,
+  }) async {
+    request.headers['Accept'] = 'application/json';
+    final response = await _perform(request, token, limit);
+    final code = response.statusCode;
+    if (code == 204) return null;
+
+    final data = _decode(response);
+    if (code >= 200 && code < 300 && data != null) return data;
+    if (data is Map<String, dynamic>) throw _error(code, data);
+    throw AuthException(_unexpected, statusCode: code);
+  }
+
+  /// Fetches a file, such as a private image.
+  Future<Uint8List> sendForBytes(
+    http.BaseRequest request, {
+    String? token,
+  }) async {
+    final response = await _perform(request, token, timeout);
+    final code = response.statusCode;
+    if (code == 200) return response.bodyBytes;
+
+    final data = _decode(response);
+    if (data is Map<String, dynamic>) throw _error(code, data);
+    throw AuthException(_unexpected, statusCode: code);
+  }
+
+  Future<http.Response> _perform(
+    http.BaseRequest request,
+    String? token,
+    Duration limit,
+  ) async {
+    // A redirect would silently turn a POST into something else
+    request.followRedirects = false;
     if (token != null) request.headers['Authorization'] = 'Token $token';
 
     final client = clientFactory();
-    final http.Response response;
     try {
-      response = await client
+      return await client
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(timeout);
+          .timeout(limit);
     } on Exception {
       throw const AuthException(_unreachable);
     } finally {
       client.close();
     }
+  }
 
-    final code = response.statusCode;
-    if (code == 204) return const {};
-
-    Object? data;
+  Object? _decode(http.Response response) {
     try {
-      data = jsonDecode(utf8.decode(response.bodyBytes));
+      return jsonDecode(utf8.decode(response.bodyBytes));
     } on FormatException {
-      data = null;
+      return null;
     }
-
-    if (data is! Map<String, dynamic>) {
-      throw AuthException(_unexpected, statusCode: code);
-    }
-    if (code >= 200 && code < 300) return data;
-    throw _error(code, data);
   }
 
   /// Reads DRF's error shapes: `{"detail": ...}`, `{"non_field_errors": [...]}`
