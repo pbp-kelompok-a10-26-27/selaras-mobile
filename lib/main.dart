@@ -7,7 +7,9 @@ import 'core/theme/app_fonts.dart';
 import 'core/theme/app_theme.dart';
 import 'features/accounts/screens/accounts_screen.dart';
 import 'features/accounts/screens/auth_gate.dart';
+import 'features/accounts/screens/badges_screen.dart';
 import 'features/accounts/screens/change_password_screen.dart';
+import 'features/accounts/screens/edit_profile_screen.dart';
 import 'features/accounts/screens/forgot_password_screen.dart';
 import 'features/accounts/screens/login_screen.dart';
 import 'features/accounts/screens/register_screen.dart';
@@ -41,15 +43,29 @@ class SelarasApp extends StatefulWidget {
 
 class _SelarasAppState extends State<SelarasApp> {
   late final AuthController _auth = widget.auth ?? AuthController();
+  final _navigator = GlobalKey<NavigatorState>();
+  bool _wasSignedIn = false;
+
+  /// A session the server rejected sends the user back to sign in from
+  /// whichever page they were on.
+  void _onAuthChanged() {
+    if (_wasSignedIn && !_auth.isSignedIn && _auth.notice != null) {
+      _navigator.currentState?.popUntil((route) => route.isFirst);
+    }
+    _wasSignedIn = _auth.isSignedIn;
+  }
 
   @override
   void initState() {
     super.initState();
+    _wasSignedIn = _auth.isSignedIn;
+    _auth.addListener(_onAuthChanged);
     if (_auth.status == AuthStatus.restoring) unawaited(_auth.restore());
   }
 
   @override
   void dispose() {
+    _auth.removeListener(_onAuthChanged);
     if (widget.auth == null) _auth.dispose();
     super.dispose();
   }
@@ -59,6 +75,7 @@ class _SelarasAppState extends State<SelarasApp> {
     return AuthScope(
       controller: _auth,
       child: MaterialApp(
+        navigatorKey: _navigator,
         title: 'SELARAS Mobile',
         theme: AppTheme.lightTheme,
         initialRoute: AppRoutes.home,
@@ -69,6 +86,8 @@ class _SelarasAppState extends State<SelarasApp> {
           AppRoutes.forgotPassword: (_) => const ForgotPasswordScreen(),
           AppRoutes.changePassword: (_) => const ChangePasswordScreen(),
           AppRoutes.accounts: (_) => const AccountsScreen(),
+          AppRoutes.editProfile: (_) => const EditProfileScreen(),
+          AppRoutes.badges: (_) => const BadgesScreen(),
           AppRoutes.articles: (_) => const ArticlesScreen(),
           AppRoutes.challenges: (_) => const ChallengesScreen(),
           AppRoutes.feed: (_) => const FeedScreen(),

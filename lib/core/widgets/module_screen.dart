@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import 'api_check_card.dart';
+import 'app_bottom_nav.dart';
 import 'left_drawer.dart';
 
 /// One DRF endpoint a module page checks.
@@ -22,6 +23,9 @@ class ModuleScreen extends StatelessWidget {
   final List<String> plannedFeatures;
   final List<ApiCheckTarget> endpoints;
 
+  /// Set on pages that are also a bottom bar destination.
+  final AppTab? tab;
+
   const ModuleScreen({
     super.key,
     required this.title,
@@ -29,6 +33,7 @@ class ModuleScreen extends StatelessWidget {
     required this.description,
     required this.plannedFeatures,
     required this.endpoints,
+    this.tab,
   });
 
   @override
@@ -36,6 +41,7 @@ class ModuleScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       drawer: const LeftDrawer(),
+      bottomNavigationBar: tab == null ? null : AppBottomNav(current: tab!),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

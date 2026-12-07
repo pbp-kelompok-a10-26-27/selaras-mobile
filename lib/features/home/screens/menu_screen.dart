@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
+import '../../../core/widgets/app_bottom_nav.dart';
 import '../../../core/widgets/info_card.dart';
 import '../../../core/widgets/left_drawer.dart';
 import '../../accounts/state/auth_scope.dart';
@@ -22,7 +23,7 @@ class MenuScreen extends StatelessWidget {
   // Action buttons representing each SELARAS module
   final List<ItemHomepage> items = [
     ItemHomepage(
-      "Account",
+      "Akun",
       Icons.person,
       color: AppColors.primary700,
       route: AppRoutes.accounts,
@@ -74,13 +75,13 @@ class MenuScreen extends StatelessWidget {
   /// The last card: sign out, or sign in while browsing as a guest.
   static ItemHomepage _sessionItem(bool signedIn) => signedIn
       ? ItemHomepage(
-          "Logout",
+          "Keluar",
           Icons.logout,
           color: const Color(0xFFC0392B),
           onTap: confirmAndLogout,
         )
       : ItemHomepage(
-          "Login",
+          "Masuk",
           Icons.login,
           color: AppColors.primary600,
           route: AppRoutes.login,
@@ -98,6 +99,7 @@ class MenuScreen extends StatelessWidget {
         ),
       ),
       drawer: const LeftDrawer(),
+      bottomNavigationBar: const AppBottomNav(current: AppTab.home),
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -149,8 +151,8 @@ class MenuScreen extends StatelessWidget {
               const SizedBox(height: 10.0),
               Text(
                 user == null
-                    ? 'Browsing as a guest'
-                    : 'Signed in as ${user.name}',
+                    ? 'Kamu lagi mampir sebagai tamu'
+                    : 'Masuk sebagai ${user.name}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 12.0,
