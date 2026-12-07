@@ -13,7 +13,7 @@ const modules = {
   'Green Challenges': 'Green Challenges',
   'Community Feed': 'Community Feed',
   'Green Donations': 'Green Donations',
-  'Help Desk': 'Help Desk',
+  'Pusat Bantuan': 'Bantuan',
   'Notifications': 'Notifications',
   'Admin Dashboard': 'Admin Dashboard',
 };
@@ -68,8 +68,8 @@ void main() {
         findsOneWidget,
         reason: '${entry.key} page should be open',
       );
-      // The account page is a real screen; the others are still checkpoints
-      if (entry.key != 'Akun Saya') {
+      // Accounts and help desk are real screens; the rest are checkpoints
+      if (entry.key != 'Akun Saya' && entry.key != 'Pusat Bantuan') {
         expect(find.text('API checkpoint'), findsOneWidget);
       }
     }
@@ -84,7 +84,7 @@ void main() {
       'Challenges': 'Green Challenges',
       'Feed': 'Community Feed',
       'Donations': 'Green Donations',
-      'Help Desk': 'Help Desk',
+      'Bantuan': 'Bantuan',
       'Notifications': 'Notifications',
       'Dashboard': 'Admin Dashboard',
     };
@@ -117,13 +117,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await _openDrawer(tester);
-    await tester.tap(find.text('Help Desk'));
+    await tester.tap(find.text('Pusat Bantuan'));
     await tester.pumpAndSettle();
     expect(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.text('Help Desk'),
-      ),
+      find.descendant(of: find.byType(AppBar), matching: find.text('Bantuan')),
       findsOneWidget,
     );
 

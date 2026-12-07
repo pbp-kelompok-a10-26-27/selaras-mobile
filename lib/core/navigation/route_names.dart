@@ -14,6 +14,8 @@ class AppRoutes {
   static const String feed = '/feed';
   static const String donations = '/donations';
   static const String helpdesk = '/helpdesk';
+  static const String createTicket = '/helpdesk/new';
+  static const String ticket = '/helpdesk/ticket';
   static const String notifications = '/notifications';
   static const String dashboard = '/dashboard';
 }

@@ -52,7 +52,7 @@ class LeftDrawer extends StatelessWidget {
     ),
     _DrawerEntry(
       Icons.support_agent_outlined,
-      'Help Desk',
+      'Pusat Bantuan',
       AppRoutes.helpdesk,
       lead: 'Lead: Steven',
     ),

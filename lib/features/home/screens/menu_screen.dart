@@ -53,7 +53,7 @@ class MenuScreen extends StatelessWidget {
       route: AppRoutes.donations,
     ),
     ItemHomepage(
-      "Help Desk",
+      "Bantuan",
       Icons.support_agent,
       color: AppColors.secondary700,
       route: AppRoutes.helpdesk,

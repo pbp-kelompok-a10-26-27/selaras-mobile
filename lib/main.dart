@@ -20,7 +20,9 @@ import 'features/challenges/screens/challenges_screen.dart';
 import 'features/dashboard/screens/dashboard_screen.dart';
 import 'features/donations/screens/donations_screen.dart';
 import 'features/feed/screens/feed_screen.dart';
+import 'features/helpdesk/screens/create_ticket_screen.dart';
 import 'features/helpdesk/screens/helpdesk_screen.dart';
+import 'features/helpdesk/screens/ticket_detail_screen.dart';
 import 'features/home/screens/menu_screen.dart';
 import 'features/notifications/screens/notifications_screen.dart';
 
@@ -93,6 +95,8 @@ class _SelarasAppState extends State<SelarasApp> {
           AppRoutes.feed: (_) => const FeedScreen(),
           AppRoutes.donations: (_) => const DonationsScreen(),
           AppRoutes.helpdesk: (_) => const HelpdeskScreen(),
+          AppRoutes.createTicket: (_) => const CreateTicketScreen(),
+          AppRoutes.ticket: (_) => const TicketDetailScreen(),
           AppRoutes.notifications: (_) => const NotificationsScreen(),
           AppRoutes.dashboard: (_) => const DashboardScreen(),
         },

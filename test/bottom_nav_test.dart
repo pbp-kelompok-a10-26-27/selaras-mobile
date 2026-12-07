@@ -40,7 +40,7 @@ void main() {
     await tapAndSettle(tester, tab('Akun'));
     expect(title('Akun'), findsOneWidget);
     await tapAndSettle(tester, tab('Bantuan'));
-    expect(title('Help Desk'), findsOneWidget);
+    expect(title('Bantuan'), findsOneWidget);
     await tapAndSettle(tester, tab('Notifikasi'));
     expect(title('Notifications'), findsOneWidget);
 
