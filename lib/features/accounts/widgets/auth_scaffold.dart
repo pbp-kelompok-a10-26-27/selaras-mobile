@@ -7,7 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_fonts.dart';
 import 'falling_leaves.dart';
 import 'floating_art.dart';
-import 'motion.dart';
+import '../../../core/widgets/motion.dart';
 
 /// Shared layout of the sign-in pages, mirroring the website: a rounded card
 /// over falling leaves, with an illustrated panel and the form. The panel sits

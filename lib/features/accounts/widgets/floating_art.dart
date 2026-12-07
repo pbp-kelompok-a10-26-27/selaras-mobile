@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
-import 'motion.dart';
+import '../../../core/widgets/motion.dart';
 
 /// The website's illustration: two slowly floating blobs, two dots and an icon
 /// tile in the middle. Tapping it gives the tile a little spin.

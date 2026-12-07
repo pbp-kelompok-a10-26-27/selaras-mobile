@@ -6,11 +6,12 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
 import '../state/auth_scope.dart';
 import '../utils/validators.dart';
-import '../widgets/auth_button.dart';
+import '../../../core/widgets/app_button.dart';
+import '../widgets/auth_switch_link.dart';
 import '../widgets/auth_scaffold.dart';
-import '../widgets/auth_text_field.dart';
-import '../widgets/feedback.dart';
-import '../widgets/motion.dart';
+import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/feedback.dart';
+import '../../../core/widgets/motion.dart';
 import '../widgets/password_strength.dart';
 import 'auth_form_mixin.dart';
 import 'login_screen.dart';
@@ -69,7 +70,7 @@ class _RegisterScreenState extends State<RegisterScreen> with AuthFormMixin {
     navigator.popUntil((route) => route.isFirst);
     showToast(
       messenger,
-      title: 'Akun berhasil dibuat',
+      title: 'Yeay, akunmu udah jadi!',
       message: 'Selamat datang di SELARAS, ${auth.user?.username ?? ''}!',
     );
   }
@@ -110,7 +111,7 @@ class _RegisterScreenState extends State<RegisterScreen> with AuthFormMixin {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AuthTextField(
+                  AppTextField(
                     key: const Key('register-username'),
                     controller: _username,
                     label: 'Username',
@@ -121,7 +122,7 @@ class _RegisterScreenState extends State<RegisterScreen> with AuthFormMixin {
                     onChanged: (_) => clearError('username'),
                   ),
                   const SizedBox(height: 16),
-                  AuthTextField(
+                  AppTextField(
                     key: const Key('register-email'),
                     controller: _email,
                     label: 'Alamat email',
@@ -133,7 +134,7 @@ class _RegisterScreenState extends State<RegisterScreen> with AuthFormMixin {
                     onChanged: (_) => clearError('email'),
                   ),
                   const SizedBox(height: 16),
-                  AuthTextField(
+                  AppTextField(
                     key: const Key('register-password'),
                     controller: _password,
                     label: 'Kata sandi',
@@ -147,7 +148,7 @@ class _RegisterScreenState extends State<RegisterScreen> with AuthFormMixin {
                   const SizedBox(height: 10),
                   PasswordStrengthMeter(password: _password.text),
                   const SizedBox(height: 14),
-                  AuthTextField(
+                  AppTextField(
                     key: const Key('register-confirm'),
                     controller: _confirm,
                     label: 'Ulangi kata sandi',
@@ -171,7 +172,7 @@ class _RegisterScreenState extends State<RegisterScreen> with AuthFormMixin {
               ),
             ),
             const SizedBox(height: 20),
-            AuthButton(
+            AppButton(
               label: 'Buat akun',
               iconRight: LucideIcons.arrowRight,
               loading: submitting,

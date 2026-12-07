@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../state/auth_controller.dart';
 import '../state/auth_scope.dart';
-import '../widgets/motion.dart';
+import '../../../core/widgets/motion.dart';
 import 'login_screen.dart';
 
 /// The first page of the app: a splash while the session loads, sign in when

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../core/constants/app_colors.dart';
-import 'motion.dart';
+import '../../../core/widgets/motion.dart';
 
 /// The drifting leaves behind the website's sign-in pages. Hidden when the user
 /// asks to reduce motion.

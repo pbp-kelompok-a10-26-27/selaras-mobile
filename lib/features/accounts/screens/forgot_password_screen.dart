@@ -7,11 +7,12 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
 import '../state/auth_scope.dart';
 import '../utils/validators.dart';
-import '../widgets/auth_button.dart';
+import '../../../core/widgets/app_button.dart';
+import '../widgets/auth_switch_link.dart';
 import '../widgets/auth_scaffold.dart';
-import '../widgets/auth_text_field.dart';
-import '../widgets/feedback.dart';
-import '../widgets/motion.dart';
+import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/feedback.dart';
+import '../../../core/widgets/motion.dart';
 import '../widgets/recovery_steps.dart';
 import 'auth_form_mixin.dart';
 
@@ -154,7 +155,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
         FormBanner(message: formError),
         Shake(
           trigger: rejections,
-          child: AuthTextField(
+          child: AppTextField(
             key: const Key('reset-email'),
             controller: _email,
             label: 'Alamat email',
@@ -169,7 +170,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           ),
         ),
         const SizedBox(height: 20),
-        AuthButton(
+        AppButton(
           label: 'Kirim tautan',
           iconRight: LucideIcons.send,
           loading: submitting,
@@ -252,18 +253,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           ),
         ),
         const SizedBox(height: 20),
-        AuthButton(
+        AppButton(
           label: backLabel,
           iconLeft: LucideIcons.logIn,
           onPressed: _back,
         ),
         const SizedBox(height: 12),
-        AuthButton(
+        AppButton(
           label: _remaining > 0
               ? 'Kirim ulang dalam $_remaining detik'
               : 'Kirim ulang tautan',
           iconLeft: LucideIcons.refreshCw,
-          variant: AuthButtonVariant.neutral,
+          variant: AppButtonVariant.outline,
           loading: submitting,
           onPressed: _remaining > 0 ? null : _resend,
         ),

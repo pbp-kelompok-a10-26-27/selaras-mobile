@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
-import 'motion.dart';
+import '../../../core/widgets/motion.dart';
 
 /// Progress through the password reset: enter the email, open the link, choose
 /// a new password. [current] is 1 to 3.
