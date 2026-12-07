@@ -47,4 +47,10 @@ class ApiEndpoints {
   static String get logout => "$_v1/accounts/logout/";
   static String get passwordChange => "$_v1/accounts/password/change/";
   static String get passwordReset => "$_v1/accounts/password/reset/";
+
+  // Profile endpoints (token required)
+  static String get profileSummary => "$_v1/accounts/me/summary/";
+  static String get avatar => "$_v1/accounts/me/avatar/";
+  static String get badges => "$_v1/accounts/me/badges/";
+  static String get featuredBadge => "$_v1/accounts/me/badges/featured/";
 }

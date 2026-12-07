@@ -41,9 +41,9 @@ class AuthApi {
   static const Duration timeout = Duration(seconds: 15);
 
   static const String _unreachable =
-      'Tidak bisa terhubung ke server. Periksa koneksimu, lalu coba lagi.';
+      'Nggak bisa nyambung ke server. Cek koneksimu, terus coba lagi, ya.';
   static const String _unexpected =
-      'Server memberi jawaban yang tidak dikenali. Coba lagi sebentar lagi.';
+      'Jawaban server agak aneh. Coba lagi sebentar lagi, ya.';
 
   final http.Client Function() clientFactory;
 
@@ -86,7 +86,7 @@ class AuthApi {
 
   Future<AppUser> me(String token) async {
     final body = await _send('GET', ApiEndpoints.accountProfile, token: token);
-    return _user(body);
+    return parseUser(body);
   }
 
   /// The server revokes the old token, so the returned session replaces it.
@@ -119,16 +119,26 @@ class AuthApi {
     String url, {
     String? token,
     Map<String, String>? body,
-  }) async {
-    final request = http.Request(method, Uri.parse(url))
-      ..headers['Accept'] = 'application/json'
-      // A redirect would silently turn a POST into something else
-      ..followRedirects = false;
-    if (token != null) request.headers['Authorization'] = 'Token $token';
+  }) {
+    final request = http.Request(method, Uri.parse(url));
     if (body != null) {
       request.headers['Content-Type'] = 'application/json; charset=utf-8';
       request.body = jsonEncode(body);
     }
+    return send(request, token: token);
+  }
+
+  /// Sends a prepared request and returns the JSON object it answers with
+  /// (empty for `204 No Content`). Every failure is an [AuthException].
+  Future<Map<String, dynamic>> send(
+    http.BaseRequest request, {
+    String? token,
+  }) async {
+    request
+      ..headers['Accept'] = 'application/json'
+      // A redirect would silently turn a POST into something else
+      ..followRedirects = false;
+    if (token != null) request.headers['Authorization'] = 'Token $token';
 
     final client = clientFactory();
     final http.Response response;
@@ -177,7 +187,7 @@ class AuthApi {
     });
     var message = general.join(' ');
     if (message.isEmpty && fields.isEmpty) {
-      message = 'Permintaan gagal (HTTP $code).';
+      message = 'Waduh, gagal diproses (HTTP $code).';
     }
     return AuthException(message, fieldErrors: fields, statusCode: code);
   }
@@ -187,10 +197,11 @@ class AuthApi {
     if (token is! String || token.isEmpty) {
       throw const AuthException(_unexpected);
     }
-    return AuthSession(token: token, user: _user(body['user']));
+    return AuthSession(token: token, user: parseUser(body['user']));
   }
 
-  AppUser _user(Object? json) {
+  /// Reads a user payload, e.g. the answer to a profile update.
+  AppUser parseUser(Object? json) {
     if (json is Map<String, dynamic>) {
       try {
         return AppUser.fromJson(json);
