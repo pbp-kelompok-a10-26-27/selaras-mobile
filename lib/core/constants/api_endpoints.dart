@@ -42,6 +42,9 @@ class ApiEndpoints {
   // Token-protected modules (answer 401 without an `Authorization: Token` header)
   static String get accountProfile => "$_v1/accounts/me/";
   static String get notifications => "$_v1/notifications/";
+  static String get unreadCount => "${notifications}unread-count/";
+  static String get readAllNotifications => "${notifications}read-all/";
+  static String readNotification(String id) => "$notifications$id/read/";
   static String get dashboardOverview => "$_v1/dashboard/overview/";
 
   // Authentication endpoints (DRF, token based)
