@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Buat ambil foto profil kamu.</string>
+	<string>Buat ambil foto profil atau foto masalah yang mau kamu laporin.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Buat pilih foto profil kamu dari galeri.</string>
+	<string>Buat pilih foto profil atau tangkapan layar dari galeri.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
