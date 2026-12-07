@@ -8,7 +8,7 @@ import 'support/fake_backend.dart';
 
 /// Drawer label -> the page title it opens.
 const modules = {
-  'My Account': 'My Account',
+  'Akun Saya': 'Akun',
   'Articles & Education': 'Articles & Education',
   'Green Challenges': 'Green Challenges',
   'Community Feed': 'Community Feed',
@@ -69,7 +69,7 @@ void main() {
         reason: '${entry.key} page should be open',
       );
       // The account page is a real screen; the others are still checkpoints
-      if (entry.key != 'My Account') {
+      if (entry.key != 'Akun Saya') {
         expect(find.text('API checkpoint'), findsOneWidget);
       }
     }
@@ -79,7 +79,7 @@ void main() {
     await _pumpApp(tester);
     // Grid labels differ slightly from the page titles
     const cards = {
-      'Account': 'My Account',
+      'Akun': 'Akun',
       'Articles': 'Articles & Education',
       'Challenges': 'Green Challenges',
       'Feed': 'Community Feed',
