@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 const categoryJson = {'id': 1, 'name': 'Lingkungan', 'slug': 'lingkungan'};
 const tagJson = {'id': 2, 'name': 'Daur ulang', 'slug': 'daur-ulang'};
 
@@ -28,3 +30,37 @@ Map<String, dynamic> detailJson({
   'reads_count': 11,
   'related_articles': related,
 };
+
+Map<String, dynamic> ownedJson({
+  String slug = 'panduan-hidup-hijau',
+  String title = 'Panduan hidup hijau',
+  String status = 'DRAFT',
+  String? note,
+}) => {
+  ...articleJson(title: title),
+  'slug': slug,
+  'status': status,
+  'submitted_at': null,
+  'updated_at': '2026-11-20T17:00:00+07:00',
+  'review_note': ?note,
+};
+
+Map<String, dynamic> mineJson(
+  List<Map<String, dynamic>> results, {
+  int draft = 0,
+  int pending = 0,
+  int published = 0,
+  int rejected = 0,
+}) => {
+  'results': results,
+  'counts': {
+    'DRAFT': draft,
+    'PENDING': pending,
+    'PUBLISHED': published,
+    'REJECTED': rejected,
+  },
+};
+
+final pngBytes = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMIXZX2HwAFIgJlA56oswAAAABJRU5ErkJggg==',
+);

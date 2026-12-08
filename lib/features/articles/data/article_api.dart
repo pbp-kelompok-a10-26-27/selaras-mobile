@@ -5,12 +5,19 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/constants/api_endpoints.dart';
 import '../models/article.dart';
+import '../models/article_draft.dart';
 
 class ArticleApiException implements Exception {
   final String message;
   final int? statusCode;
 
-  const ArticleApiException(this.message, {this.statusCode});
+  final Map<String, String> fieldErrors;
+
+  const ArticleApiException(
+    this.message, {
+    this.statusCode,
+    this.fieldErrors = const {},
+  });
 
   @override
   String toString() => message;
@@ -42,8 +49,11 @@ class ArticleApi {
     );
   }
 
-  Future<List<ArticleCategory>> fetchCategories({String? token}) => _fetchList(
-    _catalog.resolve('categories/'),
+  Future<List<ArticleCategory>> fetchCategories({
+    String? token,
+    bool forForm = false,
+  }) => _fetchList(
+    _catalog.resolve(forForm ? 'categories/?scope=form' : 'categories/'),
     token,
     ArticleCategory.fromJson,
   );
@@ -52,7 +62,7 @@ class ArticleApi {
       _fetchList(_catalog.resolve('tags/'), token, Tag.fromJson);
 
   Future<ArticleDetail> fetchDetail(String slug, {String? token}) => _fetch(
-    _catalog.resolve('detail/${Uri.encodeComponent(slug)}/'),
+    _detailEndpoint(slug),
     token,
     (data) =>
         ArticleDetail.fromJson(data as Map<String, dynamic>, baseUri: _catalog),
@@ -74,6 +84,42 @@ class ArticleApi {
     method: 'POST',
   );
 
+  Uri _detailEndpoint(String slug) =>
+      _catalog.resolve('detail/${Uri.encodeComponent(slug)}/');
+
+  Future<OwnedArticles> fetchMine({
+    required String token,
+    ArticleStatus? status,
+  }) {
+    final endpoint = _catalog.resolve('mine/');
+    return _fetch(
+      status == null
+          ? endpoint
+          : endpoint.replace(queryParameters: {'status': status.apiValue}),
+      token,
+      (data) => OwnedArticles.fromJson(
+        data as Map<String, dynamic>,
+        baseUri: _catalog,
+      ),
+    );
+  }
+
+  Future<OwnedArticle> saveArticle(
+    ArticleDraft draft, {
+    required String token,
+    String? slug,
+  }) => _fetch(
+    slug == null ? _catalog : _detailEndpoint(slug),
+    token,
+    (data) =>
+        OwnedArticle.fromJson(data as Map<String, dynamic>, baseUri: _catalog),
+    method: slug == null ? 'POST' : 'PUT',
+    draft: draft,
+  );
+
+  Future<void> deleteArticle(String slug, {required String token}) =>
+      _fetch<void>(_detailEndpoint(slug), token, (_) {}, method: 'DELETE');
+
   Future<List<T>> _fetchList<T>(
     Uri url,
     String? token,
@@ -91,8 +137,9 @@ class ArticleApi {
     String? token,
     T Function(Object?) parse, {
     String method = 'GET',
+    ArticleDraft? draft,
   }) async {
-    final request = http.Request(method, url)
+    final request = _buildRequest(method, url, draft)
       ..followRedirects = false
       ..headers['Accept'] = 'application/json';
     if (token != null) request.headers['Authorization'] = 'Token $token';
@@ -113,8 +160,9 @@ class ArticleApi {
     }
 
     final code = response.statusCode;
+    if (method == 'DELETE' && code == 204) return parse(null);
     if (code != 200 && !(method == 'POST' && code == 201)) {
-      throw ArticleApiException(_errorMessage(response), statusCode: code);
+      throw _responseError(response);
     }
 
     try {
@@ -131,24 +179,76 @@ class ArticleApi {
     'Format data artikel dari server tidak dikenali.',
   );
 
-  String _errorMessage(http.Response response) {
+  http.BaseRequest _buildRequest(String method, Uri url, ArticleDraft? draft) {
+    final image = draft?.image;
+    if (draft != null && image != null) {
+      final fields = draft.toJson()..remove('tags');
+      final request = http.MultipartRequest(method, url);
+      request.fields.addAll(
+        fields.map((key, value) => MapEntry(key, value.toString())),
+      );
+      // DRF accepts indexed HTML list fields. Its default is [] on POST and PUT.
+      for (final (index, id) in draft.tagIds.indexed) {
+        request.fields['tags[$index]'] = id.toString();
+      }
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'image',
+          image.bytes,
+          filename: image.name,
+        ),
+      );
+      return request;
+    }
+
+    final request = http.Request(method, url);
+    if (draft != null) {
+      request.headers['Content-Type'] = 'application/json; charset=utf-8';
+      request.body = jsonEncode(draft.toJson());
+    }
+    return request;
+  }
+
+  ArticleApiException _responseError(http.Response response) {
     final code = response.statusCode;
+    final fields = <String, String>{};
     if (code >= 400 && code < 500) {
       try {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
         if (data is Map<String, dynamic>) {
-          for (final key in ['detail', 'tag', 'category', 'search']) {
-            final value = data[key];
-            if (value is String && value.isNotEmpty) return value;
-            if (value is List && value.whereType<String>().isNotEmpty) {
-              return value.whereType<String>().join(' ');
-            }
-          }
+          data.forEach((key, value) {
+            final message = _validationMessage(value);
+            if (message.isNotEmpty) fields[key] = message;
+          });
         }
       } on FormatException {
         // Some servers return HTML for HTTP errors.
       }
     }
-    return 'Gagal memuat data artikel (HTTP $code).';
+    final message =
+        fields.remove('detail') ??
+        fields.remove('non_field_errors') ??
+        fields['tag'] ??
+        fields['category'] ??
+        fields['search'] ??
+        (code == 400 && fields.isNotEmpty
+            ? 'Periksa kembali data artikel.'
+            : 'Permintaan artikel gagal (HTTP $code).');
+    return ArticleApiException(
+      message,
+      statusCode: code,
+      fieldErrors: Map.unmodifiable(fields),
+    );
   }
+
+  String _validationMessage(Object? value) => switch (value) {
+    final String message => message,
+    final List<dynamic> list =>
+      list
+          .map(_validationMessage)
+          .where((message) => message.isNotEmpty)
+          .join(' '),
+    final Map<dynamic, dynamic> map => _validationMessage(map.values.toList()),
+    _ => '',
+  };
 }

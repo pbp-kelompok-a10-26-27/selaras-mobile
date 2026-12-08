@@ -5,6 +5,8 @@ enum ArticleStatus {
   rejected,
   unknown;
 
+  String get apiValue => name.toUpperCase();
+
   static ArticleStatus? fromJson(String? value) => switch (value) {
     null => null,
     'DRAFT' => draft,
@@ -129,4 +131,46 @@ class ReadingCompletion {
     : read = json['read'] as bool,
       created = json['created'] as bool,
       totalRead = json['total_read'] as int;
+}
+
+class OwnedArticle extends Article {
+  final String? reviewNote;
+
+  OwnedArticle.fromJson(super.json, {super.baseUri})
+    : reviewNote = json['review_note'] as String?,
+      super.fromJson();
+
+  /// The mine endpoint guarantees ownership. Members cannot modify published articles.
+  bool canManage({required bool isAdmin}) =>
+      isAdmin ||
+      status == ArticleStatus.draft ||
+      status == ArticleStatus.pending ||
+      status == ArticleStatus.rejected;
+}
+
+class OwnedArticles {
+  static const statuses = [
+    ArticleStatus.draft,
+    ArticleStatus.pending,
+    ArticleStatus.published,
+    ArticleStatus.rejected,
+  ];
+
+  final List<OwnedArticle> results;
+  final Map<ArticleStatus, int> counts;
+
+  OwnedArticles.fromJson(Map<String, dynamic> json, {Uri? baseUri})
+    : results = List.unmodifiable(
+        (json['results'] as List<dynamic>).map(
+          (row) => OwnedArticle.fromJson(
+            row as Map<String, dynamic>,
+            baseUri: baseUri,
+          ),
+        ),
+      ),
+      counts = Map.unmodifiable({
+        for (final status in statuses)
+          status:
+              (json['counts'] as Map<String, dynamic>)[status.apiValue] as int,
+      });
 }

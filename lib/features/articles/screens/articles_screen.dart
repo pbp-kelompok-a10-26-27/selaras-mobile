@@ -9,6 +9,7 @@ import '../models/article.dart';
 import '../state/reader_progress.dart';
 import '../widgets/article_card.dart';
 import 'article_detail_screen.dart';
+import 'my_articles_screen.dart';
 
 class ArticlesScreen extends StatefulWidget {
   final ArticleApi api;
@@ -61,6 +62,19 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
 
   Future<void> _refresh() async {
     await Future.wait([_loadCatalog(), _progress.refreshStats()]);
+  }
+
+  void _openMyArticles() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => MyArticlesScreen(
+          api: widget.api,
+          onChanged: () {
+            if (mounted) unawaited(_refresh());
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _loadCatalog() async {
@@ -233,8 +247,16 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
                                 ),
                             ],
                           ),
-                          if (_token != null)
+                          if (_token != null) ...[
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton(
+                                onPressed: _openMyArticles,
+                                child: const Text('My Articles'),
+                              ),
+                            ),
                             _ReaderStatsPanel(progress: _progress),
+                          ],
                           if (_taxonomyError case final String error)
                             _CatalogMessage(
                               message: error,

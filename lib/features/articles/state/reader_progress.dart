@@ -10,7 +10,7 @@ import '../models/article.dart';
 class ReaderProgress extends ChangeNotifier {
   final ArticleApi _api;
   final AuthController _auth;
-  final _finished = <String>{};
+  final _finished = <int>{};
   final _pending = <String>{};
   String? _token;
   int _session = 0;
@@ -27,7 +27,7 @@ class ReaderProgress extends ChangeNotifier {
   }
 
   bool isRead(Article article) =>
-      _token != null && (article.readByMe || _finished.contains(article.slug));
+      _token != null && (article.readByMe || _finished.contains(article.id));
 
   bool isMarking(String slug) => _pending.contains(slug);
 
@@ -84,7 +84,7 @@ class ReaderProgress extends ChangeNotifier {
       if (!result.read) {
         throw const ArticleApiException('Status bacaan belum tersimpan.');
       }
-      _finished.add(slug);
+      _finished.add(article.id);
       unawaited(refreshStats());
       return true;
     } on ArticleApiException catch (error) {

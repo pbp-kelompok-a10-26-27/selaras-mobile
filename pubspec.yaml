@@ -38,6 +38,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   lucide_icons_flutter: ^4.0.5
   archive: ^4.7.1
+  file_selector: ^1.1.0
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:
