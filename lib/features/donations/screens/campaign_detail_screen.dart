@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../accounts/state/auth_scope.dart';
 import '../data/donations_api.dart';
 import '../models/donation_models.dart';
@@ -56,49 +57,106 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
                 child: CampaignImage(campaign),
               ),
               const SizedBox(height: 16),
-              Text(campaign.title, style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 8),
-              Text(campaign.description),
+              DonationHeading(campaign.title),
               const SizedBox(height: 16),
-              CampaignProgress(campaign),
-              if (campaign.startsAt case final date?)
-                Text('Mulai ${donationDate(context, date)}'),
-              if (campaign.endsAt case final date?)
-                Text('Berakhir ${donationDate(context, date)}'),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: campaign.acceptsDonations
-                    ? () => _donate(campaign)
-                    : null,
-                icon: const Icon(Icons.volunteer_activism_outlined),
-                label: const Text('Donasi sekarang'),
+              DonationPanel(
+                color: AppColors.primary100,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CampaignProgress(campaign),
+                    if (campaign.startsAt != null ||
+                        campaign.endsAt != null) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          if (campaign.startsAt case final date?)
+                            Text('Mulai ${donationDate(context, date)}'),
+                          if (campaign.endsAt case final date?)
+                            Text('Berakhir ${donationDate(context, date)}'),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: campaign.acceptsDonations
+                          ? () => _donate(campaign)
+                          : null,
+                      icon: const Icon(Icons.volunteer_activism_outlined),
+                      label: const Text('Donasi sekarang'),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
+              Text('Tentang kampanye', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(campaign.description, style: const TextStyle(height: 1.55)),
+              const SizedBox(height: 24),
               Text('Dinding donatur', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 10),
               if (detail.recentDonors.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('Belum ada donasi terverifikasi.'),
-                ),
+                const DonationNotice('Belum ada donasi terverifikasi.'),
               for (final donor in detail.recentDonors)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: DonationPanel(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          donor.displayName,
-                          style: theme.textTheme.titleSmall,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const CircleAvatar(
+                              radius: 16,
+                              backgroundColor: AppColors.primary100,
+                              foregroundColor: AppColors.secondary700,
+                              child: Icon(Icons.favorite_border, size: 16),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    donor.displayName,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    rupiah(donor.amountSen),
+                                    style: const TextStyle(
+                                      color: AppColors.secondary700,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if (donor.verifiedAt case final date?)
+                                    Text(
+                                      donationTimestamp(context, date),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: AppColors.textMuted,
+                                          ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(rupiah(donor.amountSen)),
-                        if (donor.verifiedAt case final date?)
-                          Text(donationTimestamp(context, date)),
-                        if (donor.message.isNotEmpty) Text(donor.message),
+                        if (donor.message.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            donor.message,
+                            style: const TextStyle(height: 1.45),
+                          ),
+                        ],
                       ],
                     ),
                   ),

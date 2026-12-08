@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
+import '../../../core/theme/app_fonts.dart';
 import '../data/donations_api.dart';
 import '../models/donation_models.dart';
 import '../utils/donation_input.dart';
@@ -17,16 +19,111 @@ String donationTimestamp(BuildContext context, DateTime value) {
   return '${donationDate(context, value)} · $time';
 }
 
-class DonationNotice extends StatelessWidget {
-  const DonationNotice(this.message, {super.key, this.action});
-  final String message;
-  final Widget? action;
+class DonationPanel extends StatelessWidget {
+  const DonationPanel({
+    super.key,
+    required this.child,
+    this.color = AppColors.neutralBackground,
+  });
+  final Widget child;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+  Widget build(BuildContext context) => Material(
+    color: color,
+    shape: RoundedRectangleBorder(
+      side: const BorderSide(color: AppColors.neutralBorder),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Padding(padding: const EdgeInsets.all(16), child: child),
+  );
+}
+
+class DonationHeading extends StatelessWidget {
+  const DonationHeading(this.title, {super.key, this.description});
+  final String title;
+  final String? description;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: AppFonts.heading.copyWith(
+            fontSize: 30,
+            color: AppColors.secondary900,
+          ),
+        ),
+      ),
+      if (description case final value?) ...[
+        const SizedBox(height: 6),
+        Text(value, style: const TextStyle(color: AppColors.textMuted)),
+      ],
+    ],
+  );
+}
+
+class DonationLabel extends StatelessWidget {
+  const DonationLabel(
+    this.label, {
+    super.key,
+    required this.icon,
+    required this.foreground,
+    required this.background,
+  });
+  final String label;
+  final IconData icon;
+  final Color foreground, background;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: foreground),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(color: foreground, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class DonationNotice extends StatelessWidget {
+  const DonationNotice(
+    this.message, {
+    super.key,
+    this.action,
+    this.icon = Icons.volunteer_activism_outlined,
+  });
+  final String message;
+  final Widget? action;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => DonationPanel(
     child: Column(
       children: [
+        CircleAvatar(
+          backgroundColor: AppColors.primary100,
+          foregroundColor: AppColors.secondary600,
+          child: Icon(icon),
+        ),
+        const SizedBox(height: 10),
         Text(message, textAlign: TextAlign.center),
         ?action,
       ],
@@ -40,10 +137,12 @@ class DonationResults<T> extends StatefulWidget {
     required this.load,
     required this.items,
     this.reloadSignal,
+    this.header,
   });
   final Future<T> Function() load;
   final List<Widget> Function(BuildContext, T) items;
   final Object? reloadSignal;
+  final Widget? header;
 
   @override
   State<DonationResults<T>> createState() => _DonationResultsState<T>();
@@ -78,10 +177,13 @@ class _DonationResultsState<T> extends State<DonationResults<T>> {
       final List<Widget> children;
       if (snapshot.connectionState != ConnectionState.done) {
         children = const [
-          Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(
-              child: CircularProgressIndicator(semanticsLabel: 'Memuat donasi'),
+          DonationPanel(
+            child: Column(
+              children: [
+                CircularProgressIndicator(semanticsLabel: 'Memuat donasi'),
+                SizedBox(height: 12),
+                Text('Memuat data donasi…'),
+              ],
             ),
           ),
         ];
@@ -91,6 +193,7 @@ class _DonationResultsState<T> extends State<DonationResults<T>> {
             error is DonationsException
                 ? error.message
                 : 'Gagal memuat data donasi.',
+            icon: Icons.cloud_off_outlined,
             action: TextButton(
               onPressed: _refresh,
               child: const Text('Coba lagi'),
@@ -106,7 +209,7 @@ class _DonationResultsState<T> extends State<DonationResults<T>> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            for (final child in children)
+            for (final child in [?widget.header, ...children])
               Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 680),
@@ -121,25 +224,36 @@ class _DonationResultsState<T> extends State<DonationResults<T>> {
 }
 
 class CampaignImage extends StatelessWidget {
-  const CampaignImage(this.campaign, {super.key});
+  const CampaignImage(this.campaign, {super.key, this.aspectRatio = 2});
   final Campaign campaign;
+  final double aspectRatio;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final fallback = ColoredBox(
-      color: colors.primaryContainer,
+    const fallback = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primary50,
+            AppColors.primary200,
+            AppColors.secondary200,
+          ],
+        ),
+      ),
       child: Center(
-        child: Icon(
-          Icons.eco_outlined,
-          color: colors.onPrimaryContainer,
-          size: 48,
+        child: CircleAvatar(
+          radius: 27,
+          backgroundColor: AppColors.primary50,
+          foregroundColor: AppColors.secondary600,
+          child: Icon(Icons.eco_outlined, size: 28),
         ),
       ),
     );
     final url = campaign.imageUrl;
     return AspectRatio(
-      aspectRatio: 16 / 8,
+      aspectRatio: aspectRatio,
       child: url == null || url.isEmpty
           ? fallback
           : Image.network(
@@ -164,36 +278,54 @@ class CampaignProgress extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          'Terkumpul ${rupiah(campaign.currentSen)}',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: AppColors.secondary800,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 3),
         Wrap(
-          spacing: 8,
+          spacing: 12,
           runSpacing: 4,
           children: [
             Text(
-              'Terkumpul ${rupiah(campaign.currentSen)}',
-              style: Theme.of(context).textTheme.titleSmall,
+              'Target ${rupiah(campaign.targetSen)}',
+              style: const TextStyle(color: AppColors.textMuted),
             ),
-            Text('Target ${rupiah(campaign.targetSen)}'),
+            Text(
+              '${(progress * 100).toStringAsFixed(0)}%',
+              style: const TextStyle(
+                color: AppColors.secondary700,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 8),
         LinearProgressIndicator(
           value: progress,
           minHeight: 8,
+          color: AppColors.primary700,
+          backgroundColor: AppColors.primary200,
           borderRadius: BorderRadius.circular(8),
           semanticsLabel: 'Progres kampanye',
         ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            Text('${(progress * 100).toStringAsFixed(0)}%'),
-            Text(
-              campaign.acceptsDonations
-                  ? 'Menerima donasi'
-                  : 'Sedang tidak menerima donasi',
-            ),
-          ],
+        const SizedBox(height: 10),
+        DonationLabel(
+          campaign.acceptsDonations
+              ? 'Menerima donasi'
+              : 'Sedang tidak menerima donasi',
+          icon: campaign.acceptsDonations
+              ? Icons.eco_outlined
+              : Icons.info_outline,
+          foreground: campaign.acceptsDonations
+              ? AppColors.secondary700
+              : AppColors.neutral900,
+          background: campaign.acceptsDonations
+              ? AppColors.primary100
+              : AppColors.neutral400,
         ),
       ],
     );

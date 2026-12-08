@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../accounts/state/auth_scope.dart';
 import '../data/donations_api.dart';
 import '../models/donation_models.dart';
@@ -161,123 +162,210 @@ class _DonationFormScreenState extends State<DonationFormScreen> {
     final theme = Theme.of(context);
     final signedIn = AuthScope.of(context).token != null;
     final errorStyle = TextStyle(color: theme.colorScheme.error);
+    final inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: AppColors.neutralBorder),
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Kirim donasi')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: Column(
         children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    widget.campaign.title,
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Tujuan transfer belum tersedia di aplikasi. Gunakan bukti untuk transfer yang sudah kamu lakukan.',
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _amount,
-                    enabled: !_submitting,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      border: const OutlineInputBorder(),
-                      prefixText: 'Rp ',
-                      labelText: 'Nominal donasi',
-                      hintText: '75000,00',
-                      errorText: _errors['amount'],
-                      errorMaxLines: 3,
-                    ),
-                    onChanged: (_) => _clearError('amount'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _message,
-                    enabled: !_submitting,
-                    maxLength: 280,
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      border: const OutlineInputBorder(),
-                      labelText: 'Pesan (opsional)',
-                      errorText: _errors['message'],
-                    ),
-                    onChanged: (_) => _clearError('message'),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Tampilkan sebagai Orang baik'),
-                    value: _anonymous,
-                    onChanged: _submitting
-                        ? null
-                        : (value) => setState(() {
-                            _anonymous = value;
-                            _errors.remove('is_anonymous');
-                          }),
-                  ),
-                  if (_errors['is_anonymous'] case final error?)
-                    Text(error, style: errorStyle),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Bukti transfer (wajib)',
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  const Text('Gambar atau PDF, maksimal 5 MiB.'),
-                  if (_proofName case final name?)
-                    Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  if (_errors['proof'] case final error?)
-                    Text(error, style: errorStyle),
-                  Wrap(
-                    spacing: 8,
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: _picking || _submitting ? null : _pickProof,
-                        icon: const Icon(Icons.attach_file),
-                        label: Text(
-                          _picking
-                              ? 'Membuka file…'
-                              : _proof == null
-                              ? 'Pilih file'
-                              : 'Ganti file',
+                      DonationPanel(
+                        color: AppColors.primary100,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Kampanye yang kamu dukung',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: AppColors.secondary700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            DonationHeading(widget.campaign.title),
+                          ],
                         ),
                       ),
-                      if (_proof != null)
-                        TextButton(
-                          onPressed: _picking || _submitting
-                              ? null
-                              : () => _clearProof(),
-                          child: const Text('Hapus file'),
+                      const SizedBox(height: 16),
+                      DonationPanel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'Rincian donasi',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _amount,
+                              enabled: !_submitting,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: InputDecoration(
+                                border: inputBorder,
+                                enabledBorder: inputBorder,
+                                filled: true,
+                                fillColor: AppColors.neutral300,
+                                prefixText: 'Rp ',
+                                labelText: 'Nominal donasi',
+                                hintText: '75000,00',
+                                errorText: _errors['amount'],
+                                errorMaxLines: 3,
+                              ),
+                              onChanged: (_) => _clearError('amount'),
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _message,
+                              enabled: !_submitting,
+                              maxLength: 280,
+                              minLines: 2,
+                              maxLines: 4,
+                              decoration: InputDecoration(
+                                border: inputBorder,
+                                enabledBorder: inputBorder,
+                                filled: true,
+                                fillColor: AppColors.neutral300,
+                                labelText: 'Pesan (opsional)',
+                                errorText: _errors['message'],
+                              ),
+                              onChanged: (_) => _clearError('message'),
+                            ),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Tampilkan sebagai Orang baik'),
+                              subtitle: const Text(
+                                'Nama akunmu disembunyikan di dinding donatur.',
+                              ),
+                              value: _anonymous,
+                              onChanged: _submitting
+                                  ? null
+                                  : (value) => setState(() {
+                                      _anonymous = value;
+                                      _errors.remove('is_anonymous');
+                                    }),
+                            ),
+                            if (_errors['is_anonymous'] case final error?)
+                              Text(error, style: errorStyle),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      DonationPanel(
+                        color: AppColors.neutral300,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Bukti transfer (wajib)',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 4),
+                            const Text('Gambar atau PDF, maksimal 5 MiB.'),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Tujuan transfer belum tersedia di aplikasi.',
+                              style: TextStyle(color: AppColors.textMuted),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: _picking || _submitting
+                                      ? null
+                                      : _pickProof,
+                                  icon: const Icon(Icons.attach_file),
+                                  label: Text(
+                                    _picking
+                                        ? 'Membuka file…'
+                                        : _proof == null
+                                        ? 'Pilih file'
+                                        : 'Ganti file',
+                                  ),
+                                ),
+                                if (_proof != null)
+                                  TextButton(
+                                    onPressed: _picking || _submitting
+                                        ? null
+                                        : () => _clearProof(),
+                                    child: const Text('Hapus file'),
+                                  ),
+                              ],
+                            ),
+                            if (_proofName case final name?) ...[
+                              const SizedBox(height: 8),
+                              DonationLabel(
+                                name,
+                                icon: Icons.check_circle_outline,
+                                foreground: AppColors.secondary800,
+                                background: AppColors.primary200,
+                              ),
+                            ],
+                            if (_errors['proof'] case final error?)
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(error, style: errorStyle),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      if (_summaryError case final error?)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(error, style: errorStyle),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  if (_summaryError case final error?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(error, style: errorStyle),
-                    ),
-                  if (_submitting)
-                    const LinearProgressIndicator(
-                      semanticsLabel: 'Mengirim donasi',
-                    ),
-                  FilledButton(
-                    onPressed: _submitting || _picking ? null : _submit,
-                    child: Text(
-                      _submitting
-                          ? 'Mengirim…'
-                          : signedIn
-                          ? 'Kirim donasi'
-                          : 'Masuk kembali',
-                    ),
+                ),
+              ),
+            ),
+          ),
+          Material(
+            color: AppColors.neutralBackground,
+            child: SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_submitting)
+                        const LinearProgressIndicator(
+                          semanticsLabel: 'Mengirim donasi',
+                        ),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        onPressed: _submitting || _picking ? null : _submit,
+                        child: Text(
+                          _submitting
+                              ? 'Mengirim…'
+                              : signedIn
+                              ? 'Kirim donasi'
+                              : 'Masuk kembali',
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
