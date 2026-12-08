@@ -29,6 +29,19 @@ class ApiEndpoints {
   // Module Endpoints (DRF v1 API)
   static String get articles => "$_v1/articles/";
   static String get challenges => "$_v1/challenges/";
+  static String challengeDetail(String slug) =>
+      "$_v1/challenges/${Uri.encodeComponent(slug)}/";
+  static String challengeJoin(String slug) =>
+      "$_v1/challenges/${Uri.encodeComponent(slug)}/join/";
+  static String challengeLeave(String slug) =>
+      "$_v1/challenges/${Uri.encodeComponent(slug)}/leave/";
+  static String challengeProgress(String slug) =>
+      "$_v1/challenges/${Uri.encodeComponent(slug)}/progress/";
+  static String get challengeHistory => "$_v1/challenges/history/";
+  static String get challengeFeaturedBadge => "$_v1/challenges/badges/feature/";
+  static String get challengeCommunityGoals =>
+      "$_v1/challenges/community-goals/";
+  static String get challengeWeather => "$_v1/challenges/weather/";
   static String get donations => "$_v1/donations/";
   static String get donationCampaigns => "$_v1/donations/campaigns/";
   static String get feeds => "$_v1/feeds/";
