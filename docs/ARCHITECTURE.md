@@ -15,10 +15,11 @@ lib/
 ├── core/                  # Domain-agnostic infrastructure
 │   ├── constants/         # App constants, URLs, and Color tokens
 │   ├── theme/             # Material 3 Theme setup
-│   └── widgets/           # Global reusable widgets (LeftDrawer, InfoCard)
+│   └── widgets/           # Global reusable widgets (LeftDrawer, AppCard, AppButton)
 │
 └── features/              # Business domain modules
-    ├── home/              # Dashboard and home navigation
+    ├── home/              # User dashboard (Beranda)
+    ├── dashboard/         # Admin dashboard (Steven)
     ├── articles/          # Articles & Education domain (Callista)
     ├── challenges/        # Challenges & Weather domain (Fayyad)
     ├── feed/              # Community Feed domain (Joel)
@@ -30,7 +31,7 @@ lib/
 
 ## 2. Navigation & Routing Principles
 1. **Global Module Navigation:** Coordinated via `LeftDrawer`, enabling users to traverse any top-level module effortlessly.
-2. **Dashboard Cards:** The interactive `ItemCard`s on `MenuScreen` provide direct deep-link navigation into each module's home screen.
+2. **User Dashboard:** The quick access grid on `HomeScreen` opens each module's page.
 3. **Screen Stacking:** Standard `Navigator.push` with `MaterialPageRoute` is used to maintain native back-button navigation semantics.
 
 ---

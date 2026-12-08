@@ -65,19 +65,21 @@ Use these before writing a new one.
 | `SmoothSize`, `Reveal`, `Shake` | Motion that respects reduce-motion |
 | `Pressable` | Press-down feedback; already built into tappable `AppCard`s |
 | `AppSegmented` | Sliding switch between sections of one page |
-| `AppQuickAction` | Round shortcut with its name underneath |
+| `AppQuickAction` | Round shortcut with its name underneath and an optional count |
 | `CountUp` | A number that runs up to its value |
+| `AppNetworkImage` | A web picture with a placeholder |
 
 ### 3.2 Feature components
 * **Accounts (`lib/features/accounts/widgets/`):** `AuthScaffold`, `AuthSwitchLink`, `PasswordStrengthMeter`, `PasswordChecklist`, `RecoverySteps`, `SuccessCheck`, `FloatingArt`, `FallingLeaves`, `ProfileAvatar`, `BadgeMedal`, `AccountIdentity`, `WalletCard`, `AccountActivity`, `AccountSettings`, and the badge sheets in `badge_actions.dart`.
-* **InfoCard (`lib/core/widgets/info_card.dart`):** Elevated card container featuring a crisp border and structured title/content pairs for at-a-glance metrics.
-* **ItemCard (`lib/features/home/widgets/item_card.dart`):** Interactive Material card incorporating InkWell touch ripples, high-contrast iconography, and floating SnackBar feedback.
 * **LeftDrawer (`lib/core/widgets/left_drawer.dart`):** Global drawer navigation presenting brand headers and unified routing entries for each domain module.
 
 * **Help desk (`lib/features/helpdesk/widgets/`):** `StatusOverview`, `TicketCard`, `TicketPill`, `TicketDetailView`, `MessageBubble`, `ReplyComposer`, `AttachmentImage`.
 * **`AppBackdrop`** (`lib/core/widgets/app_backdrop.dart`) is the green header shared by the module pages.
 
 * **Notifications (`lib/features/notifications/widgets/`):** `NotificationTile` (swipe or hold to mark read), `NotificationAvatar`, `NotificationDetail`.
+
+* **Home (`lib/features/home/widgets/home_cards.dart`):** `CardRail`, `ChallengeCard`, `ArticleCard`, `CampaignCard`, `GoalCard`.
+* **Admin (`lib/features/dashboard/widgets/`):** `AdminList` (numbers, search, filter sheets, paging), `AdminGrid`, `AdminMetric`, `AdminPill`, `AdminLoader`, `AdminPage`.
 
 ### 3.3 Responsive layout
 * From `Breakpoints.wide` (720px, in `lib/core/theme/breakpoints.dart`) the account and photo-crop pages use two panes.

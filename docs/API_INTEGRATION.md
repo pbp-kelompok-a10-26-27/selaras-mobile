@@ -127,3 +127,32 @@ Every route needs the `Authorization: Token <key>` header and only reaches your 
 | `POST` | `/api/v1/notifications/read-all/` | Mark all read |
 
 `url` is a website path (or empty). The app maps it to its own page in `notification_target.dart` and ignores anything else. The unread count is checked every minute while the app is on screen; there are no push notifications.
+
+### 2.7 User Dashboard
+`GET /api/v1/dashboard/home/` powers Beranda. A token is optional: guests get `profile` and `todo` as `null` and the public sections; a wrong token is answered with `401`.
+
+| Field | Content |
+| :--- | :--- |
+| `profile` | `completion`, `featured_badge`, `stats`, `impact` |
+| `todo` | `open_tickets`, `pending_donations` |
+| `challenges` | Joined, running challenges with progress and `checked_in_today` |
+| `recent_reads`, `articles` | Articles finished reading, and published ones not read yet |
+| `campaigns` | Campaigns taking donations now, ending soonest first |
+| `goals` | Running community goals with your share (`mine`) |
+
+"Finished reading" is recorded by the website's article page, once per article. The app has no article reader or check-in API yet, so tapping a card shows a preview that leads to the module's page.
+
+### 2.8 Admin Dashboard
+Everything under `/api/v1/dashboard/` apart from `home/` needs an admin's token (`401` without one, `403` for other users). Lists are paginated (`count`, `next`, `results`, sometimes `metrics`) and take `page` and `search`.
+
+| Route | Methods |
+| :--- | :--- |
+| `overview/`, `helpdesk/tickets/stats/` | `GET` |
+| `helpdesk/tickets/`, `helpdesk/tickets/<uuid>/` | `GET`; `PATCH` status and `DELETE` on one ticket |
+| `helpdesk/tickets/<uuid>/assign/`, `.../messages/` | `POST`; messages also `GET` |
+| `challenges/`, `badges/`, `goals/` (and `<slug or id>/`) | `GET`, `POST`, `PATCH`, `DELETE` |
+| `users/`, `users/<uuid>/` | `GET`; `PATCH` `role` and `is_active` |
+| `articles/`, `donations/campaigns/` | `GET` |
+| `feeds/posts/`, `feeds/comments/` (and `<id>/`) | `GET`; `DELETE` with an optional `reason` |
+
+Refusals such as deleting a badge someone holds are `409` with a `detail` the app shows as it is.
