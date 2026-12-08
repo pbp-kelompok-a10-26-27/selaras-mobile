@@ -68,8 +68,10 @@ void main() {
         findsOneWidget,
         reason: '${entry.key} page should be open',
       );
-      // The account page is a real screen; the others are still checkpoints
-      if (entry.key != 'My Account') {
+      // The account and articles pages have their own content.
+      if (entry.key == 'Articles & Education') {
+        expect(find.byType(TextField), findsOneWidget);
+      } else if (entry.key != 'My Account') {
         expect(find.text('API checkpoint'), findsOneWidget);
       }
     }
