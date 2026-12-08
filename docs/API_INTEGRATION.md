@@ -46,17 +46,44 @@ The app keeps the session in secure storage (`lib/features/accounts/data/session
   ```
 
 ### 2.2 Green Challenges
-* **Route:** `GET /api/v1/challenges/`
-* **Response Payload Structure:**
+All paths are under `/api/v1/challenges/`. Endpoints marked with *Token* require `Authorization: Token <key>`; public endpoints optionally read the token to include personal status (`is_joined`, `mine`, participation progress, and leaderboard).
+
+| Method | Path | Auth | Functionality |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/api/v1/challenges/` | Optional | List published challenges with `?search=` and `?status=all\|active\|upcoming\|ended\|my` |
+| `GET` | `/api/v1/challenges/<slug>/` | Optional | Challenge detail, progress, daily streak, check-in records, earned badge, and leaderboard |
+| `POST` | `/api/v1/challenges/<slug>/join/` | Token | Join an active challenge |
+| `POST` | `/api/v1/challenges/<slug>/leave/` | Token | Leave a challenge and remove participation |
+| `POST` | `/api/v1/challenges/<slug>/progress/` | Token | Record or update today's check-in (`{"notes": "..."}`) for `check_in` challenges |
+| `GET` | `/api/v1/challenges/history/` | Token | Personal stats, participations (`?tab=all\|ongoing\|completed`), and `user_badges` |
+| `POST` | `/api/v1/challenges/badges/feature/` | Token | Set or clear featured badge (`{"user_badge_id": 12 \| null}`) |
+| `GET` | `/api/v1/challenges/community-goals/` | Optional | Active shared community goals and personal contribution (`mine`) |
+| `GET` | `/api/v1/challenges/weather/` | Public | Open-Meteo outdoor/indoor weather advice (`?lat=&lon=`, defaults to Jakarta) |
+
+* **Challenge List Item Payload Structure (mirrors `apps/challenges/serializers.py`):**
   ```json
   [
     {
       "id": 1,
-      "title": "Eliminate Single-Use Plastics",
-      "description": "Carry reusable containers and refillable water tumblers.",
-      "points": 50,
-      "category": "Zero Waste",
-      "streak_target": 7
+      "title": "7 Hari Tanpa Plastik",
+      "slug": "7-hari-tanpa-plastik",
+      "description": "Bawa tumbler dan kantong belanja sendiri setiap hari.",
+      "start_date": "2026-12-01",
+      "end_date": "2026-12-07",
+      "goal_type": "check_in",
+      "goal_target": null,
+      "badge": {
+        "id": 3,
+        "name": "Pejuang Tanpa Plastik",
+        "slug": "pejuang-tanpa-plastik",
+        "description": "Selesaikan 7 hari bebas plastik sekali pakai.",
+        "icon": "recycle",
+        "tone": "gold"
+      },
+      "status": "active",
+      "duration_days": 7,
+      "participants_count": 14,
+      "is_joined": true
     }
   ]
   ```

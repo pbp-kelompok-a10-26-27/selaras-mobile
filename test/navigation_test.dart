@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:selaras_mobile/core/network/api_check.dart';
+import 'package:selaras_mobile/features/challenges/data/challenges_api.dart';
 
 import 'support/fake_backend.dart';
 
@@ -48,9 +49,29 @@ void main() {
         headers: {'content-type': 'application/json'},
       ),
     );
+    ChallengesApi.defaultClientFactory = () => MockClient((request) async {
+      if (request.url.path.endsWith('/weather/')) {
+        return http.Response(
+          '{"temperature":28,"condition":"Cerah","icon":"sun",'
+          '"is_outdoor_friendly":true,"suggestion":"Cocok aktivitas hijau.",'
+          '"location_label":"Jakarta (bawaan)","is_custom_location":false,'
+          '"latitude":-6.2088,"longitude":106.8456,"is_fallback":false}',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response(
+        '[]',
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
   });
 
-  tearDown(() => ApiCheck.clientFactory = http.Client.new);
+  tearDown(() {
+    ApiCheck.clientFactory = http.Client.new;
+    ChallengesApi.defaultClientFactory = http.Client.new;
+  });
 
   testWidgets('every module page opens from the drawer', (tester) async {
     await _pumpApp(tester);
@@ -68,8 +89,8 @@ void main() {
         findsOneWidget,
         reason: '${entry.key} page should be open',
       );
-      // The account page is a real screen; the others are still checkpoints
-      if (entry.key != 'My Account') {
+      // Real module screens replace the checkpoint scaffold once implemented
+      if (entry.key != 'My Account' && entry.key != 'Green Challenges') {
         expect(find.text('API checkpoint'), findsOneWidget);
       }
     }
