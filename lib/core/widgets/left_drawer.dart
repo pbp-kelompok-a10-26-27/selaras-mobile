@@ -63,7 +63,7 @@ class LeftDrawer extends StatelessWidget {
     ),
     _DrawerEntry(
       Icons.dashboard_outlined,
-      'Admin Dashboard',
+      'Dashboard Admin',
       AppRoutes.dashboard,
     ),
   ];
@@ -123,7 +123,10 @@ class LeftDrawer extends StatelessWidget {
             onTap: () => _go(context, AppRoutes.home),
           ),
           const Divider(),
-          for (final entry in _entries)
+          for (final entry in _entries.where(
+            // Only admins have a dashboard to manage
+            (e) => e.route != AppRoutes.dashboard || (user?.isAdmin ?? false),
+          ))
             ListTile(
               leading: Icon(entry.icon, color: AppColors.secondary500),
               title: Text(entry.title),
