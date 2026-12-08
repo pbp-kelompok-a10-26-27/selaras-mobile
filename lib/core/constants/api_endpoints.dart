@@ -16,10 +16,15 @@ class ApiEndpoints {
   static const String donations = "$baseUrl/api/v1/donations/";
   static const String donationCampaigns =
       "$baseUrl/api/v1/donations/campaigns/";
-  static const String feeds = "$baseUrl/api/v1/feeds/";
-  static const String feedPosts = "$baseUrl/api/v1/feeds/posts/";
+  static const String feeds = "$baseUrl/api/v1/feed/";
+  static const String feedPosts = "${feeds}posts/";
+  static const String feedLogin = "${feeds}auth/";
+  static const String feedLogout = "${feedLogin}logout/";
   static const String helpdesk = "$baseUrl/api/v1/helpdesk/";
   static const String helpdeskTickets = "$baseUrl/api/v1/helpdesk/tickets/";
+
+  static String feedPostLike(int postId) => "$feedPosts$postId/like/";
+  static String feedPostComments(int postId) => "$feedPosts$postId/comments/";
 
   // Authentication endpoints
   static const String login = "$baseUrl/accounts/login/";
