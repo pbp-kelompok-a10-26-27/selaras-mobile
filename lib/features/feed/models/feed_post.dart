@@ -12,7 +12,7 @@ class FeedPost {
     this.challengeTitle,
   });
 
-  final int id;
+  final String id;
   final String content;
   final String author;
   final int likeCount;
@@ -26,7 +26,7 @@ class FeedPost {
   factory FeedPost.fromJson(Map<String, dynamic> json) {
     final author = json['author'];
     final challenge = json['challenge'];
-    if (json['id'] is! int ||
+    if (json['id'] is! String ||
         json['content'] is! String ||
         author is! Map<String, dynamic> ||
         author['name'] is! String ||
@@ -38,10 +38,12 @@ class FeedPost {
         (json['image_url'] != null && json['image_url'] is! String) ||
         (challenge != null && challenge is! Map<String, dynamic>) ||
         (challenge is Map<String, dynamic> && challenge['title'] is! String)) {
-      throw const FormatException('Post Feed memiliki format yang tidak valid.');
+      throw const FormatException(
+        'Post Feed memiliki format yang tidak valid.',
+      );
     }
     return FeedPost(
-      id: json['id'] as int,
+      id: json['id'] as String,
       content: json['content'] as String,
       author: author['name'] as String,
       likeCount: json['like_count'] as int,
@@ -86,7 +88,7 @@ class FeedComment {
     this.replies = const [],
   });
 
-  final int id;
+  final String id;
   final String content;
   final String author;
   final DateTime createdAt;
@@ -95,7 +97,7 @@ class FeedComment {
   factory FeedComment.fromJson(Map<String, dynamic> json) {
     final author = json['author'];
     final replies = json['replies'];
-    if (json['id'] is! int ||
+    if (json['id'] is! String ||
         json['content'] is! String ||
         author is! Map<String, dynamic> ||
         author['name'] is! String ||
@@ -106,15 +108,15 @@ class FeedComment {
       );
     }
     return FeedComment(
-      id: json['id'] as int,
+      id: json['id'] as String,
       content: json['content'] as String,
       author: author['name'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
       replies: replies is List<dynamic>
           ? replies
-              .whereType<Map<String, dynamic>>()
-              .map(FeedComment.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(FeedComment.fromJson)
+                .toList()
           : const [],
     );
   }

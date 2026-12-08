@@ -8,44 +8,25 @@ import '../../../core/constants/api_endpoints.dart';
 import '../models/feed_post.dart';
 
 class FeedApi {
-  FeedApi({http.Client? client}) : _client = client ?? http.Client();
+  FeedApi({http.Client? client}) : _client = client ?? defaultClientFactory();
+
+  /// Tests swap this to answer requests without a server.
+  static http.Client Function() defaultClientFactory = http.Client.new;
 
   final http.Client _client;
 
   void close() => _client.close();
 
-  Future<String> login(String username, String password) async {
-    final response = await _withNetworkErrors(
-      () => _client.post(
-        Uri.parse(ApiEndpoints.feedLogin),
-        headers: _jsonHeaders,
-        body: jsonEncode({"username": username, "password": password}),
-      ),
-    );
-    final body = _decode(response);
-    final token = body['token'];
-    if (token is! String || token.isEmpty) {
-      throw const FeedApiException('Respons login tidak berisi token.');
-    }
-    return token;
-  }
-
-  Future<void> logout(String token) async {
-    final response = await _withNetworkErrors(
-      () => _client.post(
-        Uri.parse(ApiEndpoints.feedLogout),
-        headers: _tokenHeaders(token),
-      ),
-    );
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      _decode(response);
-    }
-  }
-
-  Future<FeedPage> fetchPosts({int page = 1}) async {
+  /// A [token] makes `liked_by_me` and `is_owner` reflect that user.
+  Future<FeedPage> fetchPosts({int page = 1, String? token}) async {
     final uri = Uri.parse(ApiEndpoints.feedPosts)
         .replace(queryParameters: {"page": "$page", "per_page": "10"});
-    final response = await _withNetworkErrors(() => _client.get(uri));
+    final response = await _withNetworkErrors(
+      () => _client.get(
+        uri,
+        headers: token == null ? null : _tokenHeaders(token),
+      ),
+    );
     final body = _decode(response);
     final rawPosts = body['data'];
     final meta = body['meta'];
@@ -59,9 +40,7 @@ class FeedApi {
     try {
       return FeedPage(
         posts: rawPosts
-            .map(
-              (post) => FeedPost.fromJson(post as Map<String, dynamic>),
-            )
+            .map((post) => FeedPost.fromJson(post as Map<String, dynamic>))
             .toList(),
         page: meta['page'] as int,
         totalPages: meta['total_pages'] as int,
@@ -98,7 +77,7 @@ class FeedApi {
   }
 
   Future<({bool liked, int likeCount})> toggleLike({
-    required int postId,
+    required String postId,
     required bool currentlyLiked,
     required String token,
   }) async {
@@ -121,7 +100,7 @@ class FeedApi {
     );
   }
 
-  Future<List<FeedComment>> fetchComments(int postId) async {
+  Future<List<FeedComment>> fetchComments(String postId) async {
     final response = await _withNetworkErrors(
       () => _client.get(Uri.parse(ApiEndpoints.feedPostComments(postId))),
     );
@@ -133,7 +112,9 @@ class FeedApi {
     }
     try {
       return comments
-          .map((comment) => FeedComment.fromJson(comment as Map<String, dynamic>))
+          .map(
+            (comment) => FeedComment.fromJson(comment as Map<String, dynamic>),
+          )
           .toList();
     } on FormatException {
       throw const FeedApiException('Format komentar tidak valid.');
@@ -141,7 +122,7 @@ class FeedApi {
   }
 
   Future<FeedComment> addComment({
-    required int postId,
+    required String postId,
     required String content,
     required String token,
   }) async {
@@ -163,10 +144,13 @@ class FeedApi {
     }
   }
 
-  Future<void> deletePost({required int postId, required String token}) async {
+  Future<void> deletePost({
+    required String postId,
+    required String token,
+  }) async {
     final response = await _withNetworkErrors(
       () => _client.delete(
-        Uri.parse("${ApiEndpoints.feedPosts}$postId/"),
+        Uri.parse(ApiEndpoints.feedPost(postId)),
         headers: _tokenHeaders(token),
       ),
     );

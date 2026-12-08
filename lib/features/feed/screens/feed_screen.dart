@@ -3,6 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/navigation/route_names.dart';
+import '../../../core/widgets/left_drawer.dart';
+import '../../accounts/state/auth_controller.dart';
+import '../../accounts/state/auth_scope.dart';
 import '../models/feed_post.dart';
 import '../services/feed_api.dart';
 
@@ -16,16 +20,26 @@ class FeedScreen extends StatefulWidget {
 class _FeedScreenState extends State<FeedScreen> {
   final FeedApi _api = FeedApi();
   final List<FeedPost> _posts = [];
+  late AuthController _auth;
   String? _token;
   String? _error;
+  int _request = 0;
+  bool _started = false;
   int _page = 0;
   int _totalPages = 1;
   bool _loading = true;
   bool _loadingMore = false;
 
+  /// Reloads when someone signs in or out, so likes and ownership match.
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _auth = AuthScope.of(context);
+    final token = _auth.isSignedIn ? _auth.token : null;
+    if (_started && token == _token) return;
+    _started = true;
+    _token = token;
+    _loadingMore = false;
     _loadPosts();
   }
 
@@ -37,6 +51,8 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Future<void> _loadPosts({bool loadMore = false}) async {
     if (_loadingMore || (loadMore && _page >= _totalPages)) return;
+    // Only the newest request may update the list
+    final request = ++_request;
     setState(() {
       if (loadMore) {
         _loadingMore = true;
@@ -46,8 +62,11 @@ class _FeedScreenState extends State<FeedScreen> {
       _error = null;
     });
     try {
-      final result = await _api.fetchPosts(page: loadMore ? _page + 1 : 1);
-      if (!mounted) return;
+      final result = await _api.fetchPosts(
+        page: loadMore ? _page + 1 : 1,
+        token: _token,
+      );
+      if (!mounted || request != _request) return;
       setState(() {
         if (loadMore) {
           _posts.addAll(result.posts);
@@ -60,12 +79,16 @@ class _FeedScreenState extends State<FeedScreen> {
         _totalPages = result.totalPages;
       });
     } on FeedApiException catch (error) {
-      if (mounted) {
-        setState(() => _error = error.message);
-        if (_posts.isNotEmpty) _showMessage(error.message);
+      if (!mounted || request != _request) return;
+      // Signing out changes the token, which reloads the public feed
+      if (error.statusCode == 401 && _token != null) {
+        await _auth.expire();
+        return;
       }
+      setState(() => _error = error.message);
+      if (_posts.isNotEmpty) _showMessage(error.message);
     } finally {
-      if (mounted) {
+      if (mounted && request == _request) {
         setState(() {
           _loading = false;
           _loadingMore = false;
@@ -74,98 +97,11 @@ class _FeedScreenState extends State<FeedScreen> {
     }
   }
 
+  /// The signed-in token, or null after sending a guest to the sign-in page.
   Future<String?> _requireLogin() async {
     if (_token != null) return _token;
-    final token = await _showLoginDialog();
-    if (token != null && mounted) setState(() => _token = token);
-    return token;
-  }
-
-  Future<String?> _showLoginDialog() async {
-    final usernameController = TextEditingController();
-    final passwordController = TextEditingController();
-    String? error;
-    bool submitting = false;
-    try {
-      return await showDialog<String>(
-        context: context,
-        builder: (dialogContext) => StatefulBuilder(
-          builder: (context, setDialogState) {
-            Future<void> submit() async {
-              if (usernameController.text.trim().isEmpty ||
-                  passwordController.text.isEmpty) {
-                setDialogState(() => error = 'Isi username dan password.');
-                return;
-              }
-              setDialogState(() {
-                submitting = true;
-                error = null;
-              });
-              try {
-                final token = await _api.login(
-                  usernameController.text.trim(),
-                  passwordController.text,
-                );
-                if (dialogContext.mounted) Navigator.pop(dialogContext, token);
-              } on FeedApiException catch (exception) {
-                if (dialogContext.mounted) {
-                  setDialogState(() {
-                    submitting = false;
-                    error = exception.message;
-                  });
-                }
-              }
-            }
-
-            return AlertDialog(
-              title: const Text('Masuk ke SELARAS'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: usernameController,
-                    decoration: const InputDecoration(labelText: 'Username'),
-                    textInputAction: TextInputAction.next,
-                    autocorrect: false,
-                  ),
-                  TextField(
-                    controller: passwordController,
-                    decoration: const InputDecoration(labelText: 'Password'),
-                    obscureText: true,
-                    onSubmitted: (_) => submit(),
-                  ),
-                  if (error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(error!, style: const TextStyle(color: Colors.red)),
-                  ],
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: submitting
-                      ? null
-                      : () => Navigator.pop(dialogContext),
-                  child: const Text('Batal'),
-                ),
-                FilledButton(
-                  onPressed: submitting ? null : submit,
-                  child: submitting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Masuk'),
-                ),
-              ],
-            );
-          },
-        ),
-      );
-    } finally {
-      usernameController.dispose();
-      passwordController.dispose();
-    }
+    await Navigator.of(context).pushNamed(AppRoutes.login);
+    return null;
   }
 
   Future<void> _createPost() async {
@@ -273,23 +209,8 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
-  Future<void> _logout() async {
-    final token = _token;
-    if (token == null) return;
-    try {
-      await _api.logout(token);
-      _showMessage('Berhasil keluar.');
-    } on FeedApiException catch (error) {
-      _showMessage(error.message);
-    } finally {
-      if (mounted) setState(() => _token = null);
-    }
-  }
-
   void _handleError(FeedApiException error) {
-    if (error.statusCode == 401 && mounted) {
-      setState(() => _token = null);
-    }
+    if (error.statusCode == 401 && mounted) _auth.expire();
     _showMessage(error.message);
   }
 
@@ -373,16 +294,8 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Feed Komunitas'),
-        actions: [
-          TextButton.icon(
-            onPressed: _token == null ? _requireLogin : _logout,
-            icon: Icon(_token == null ? Icons.login : Icons.logout),
-            label: Text(_token == null ? 'Masuk' : 'Keluar'),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Community Feed')),
+      drawer: const LeftDrawer(),
       body: RefreshIndicator(onRefresh: _loadPosts, child: _buildFeed()),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _createPost,

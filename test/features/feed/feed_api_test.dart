@@ -17,7 +17,7 @@ void main() {
               jsonEncode({
                 'data': [
                   {
-                    'id': 42,
+                    'id': '0b7c5a52-3f0e-4d1e-9a53-6d9a3f1c2b10',
                     'content': 'Progress update',
                     'image_url': null,
                     'author': {'id': 'user-1', 'name': 'Ayu'},
