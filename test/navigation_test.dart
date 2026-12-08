@@ -89,8 +89,10 @@ void main() {
         findsOneWidget,
         reason: '${entry.key} page should be open',
       );
-      // Real module screens replace the checkpoint scaffold once implemented
-      if (entry.key != 'My Account' && entry.key != 'Green Challenges') {
+      // The account and articles pages have their own content.
+      if (entry.key == 'Articles & Education') {
+        expect(find.byType(TextField), findsOneWidget);
+      } else if (entry.key != 'My Account') {
         expect(find.text('API checkpoint'), findsOneWidget);
       }
     }
