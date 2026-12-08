@@ -110,4 +110,55 @@ void main() {
       }
     },
   );
+
+  test(
+    'uses reserved-slug detail route and handles both finished statuses',
+    () async {
+      final requests = <http.Request>[];
+      final api = ArticleApi(
+        clientFactory: () => MockClient((request) async {
+          requests.add(request);
+          switch ((request.method, request.url.path)) {
+            case ('GET', '/api/v1/articles/detail/finished/'):
+              return jsonResponse(detailJson(slug: 'finished'));
+            case ('GET', '/api/v1/articles/stats/'):
+              return jsonResponse({'read': 4, 'mine': 2});
+            case ('POST', '/api/v1/articles/detail/finished/'):
+              final created = requests.length == 3;
+              return jsonResponse({
+                'read': true,
+                'created': created,
+                'total_read': 4,
+              }, created ? 201 : 200);
+            default:
+              return jsonResponse({}, 404);
+          }
+        }),
+      );
+      // The article named "finished" is resolved using the explicit detail URL.
+      expect((await api.fetchDetail('finished')).slug, 'finished');
+      final stats = await api.fetchStats(token: 'session');
+      expect((stats.read, stats.mine), (4, 2));
+
+      final first = await api.markFinished('detail', token: 'session');
+      expect((first.read, first.created, first.totalRead), (true, true, 4));
+      final second = await api.markFinished('detail', token: 'session');
+      expect(second.created, isFalse);
+      expect(requests.map((request) => request.method), [
+        'GET',
+        'GET',
+        'POST',
+        'POST',
+      ]);
+      expect(requests.first.headers['Authorization'], isNull);
+      expect(
+        requests
+            .skip(1)
+            .every(
+              (request) => request.headers['Authorization'] == 'Token session',
+            ),
+        isTrue,
+      );
+    },
+  );
 }

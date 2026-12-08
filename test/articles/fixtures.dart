@@ -13,3 +13,18 @@ Map<String, dynamic> articleJson({String title = 'Panduan hidup hijau'}) => {
   'published_at': '2026-11-20T17:00:00+07:00',
   'read_by_me': true,
 };
+
+Map<String, dynamic> detailJson({
+  String slug = 'panduan-hidup-hijau',
+  String title = 'Panduan hidup hijau',
+  bool read = false,
+  List<Map<String, dynamic>> related = const [],
+}) => {
+  ...articleJson(title: title),
+  'slug': slug,
+  'read_by_me': read,
+  'content': 'Mulai dengan memilah sampah organik.\n\nGunakan wadah yang ada di rumah.',
+  'reading_minutes': 4,
+  'reads_count': 11,
+  'related_articles': related,
+};

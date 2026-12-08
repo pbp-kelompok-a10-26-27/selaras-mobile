@@ -91,3 +91,42 @@ class Article {
     return baseUri?.resolveUri(uri) ?? uri;
   }
 }
+
+class ArticleDetail extends Article {
+  final String content;
+  final int readingMinutes;
+  final int readsCount;
+  final List<Article> relatedArticles;
+
+  ArticleDetail.fromJson(super.json, {super.baseUri})
+    : content = json['content'] as String,
+      readingMinutes = json['reading_minutes'] as int,
+      readsCount = json['reads_count'] as int,
+      relatedArticles = List.unmodifiable(
+        (json['related_articles'] as List<dynamic>).map(
+          (item) =>
+              Article.fromJson(item as Map<String, dynamic>, baseUri: baseUri),
+        ),
+      ),
+      super.fromJson();
+}
+
+class ReaderStats {
+  final int read;
+  final int mine;
+
+  ReaderStats.fromJson(Map<String, dynamic> json)
+    : read = json['read'] as int,
+      mine = json['mine'] as int;
+}
+
+class ReadingCompletion {
+  final bool read;
+  final bool created;
+  final int totalRead;
+
+  ReadingCompletion.fromJson(Map<String, dynamic> json)
+    : read = json['read'] as bool,
+      created = json['created'] as bool,
+      totalRead = json['total_read'] as int;
+}

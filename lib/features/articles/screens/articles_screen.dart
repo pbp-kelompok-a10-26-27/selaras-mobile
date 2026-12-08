@@ -6,7 +6,9 @@ import '../../../core/widgets/left_drawer.dart';
 import '../../accounts/state/auth_scope.dart';
 import '../data/article_api.dart';
 import '../models/article.dart';
+import '../state/reader_progress.dart';
 import '../widgets/article_card.dart';
+import 'article_detail_screen.dart';
 
 class ArticlesScreen extends StatefulWidget {
   final ArticleApi api;
@@ -19,6 +21,7 @@ class ArticlesScreen extends StatefulWidget {
 
 class _ArticlesScreenState extends State<ArticlesScreen> {
   final _search = TextEditingController();
+  late final ReaderProgress _progress;
   Timer? _debounce;
   String? _token;
   var _initialized = false;
@@ -37,23 +40,30 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final token = AuthScope.maybeOf(context)?.token;
+    final auth = AuthScope.of(context);
+    if (!_initialized) _progress = ReaderProgress(widget.api, auth);
+    final token = auth.isSignedIn ? auth.token : null;
     if (_initialized && token == _token) return;
     _initialized = true;
     _token = token;
     _categories = const [];
     _tags = const [];
-    unawaited(_refresh());
+    unawaited(_loadCatalog());
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
     _search.dispose();
+    _progress.dispose();
     super.dispose();
   }
 
   Future<void> _refresh() async {
+    await Future.wait([_loadCatalog(), _progress.refreshStats()]);
+  }
+
+  Future<void> _loadCatalog() async {
     await Future.wait([_loadArticles(), _loadTaxonomy()]);
   }
 
@@ -223,6 +233,8 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
                                 ),
                             ],
                           ),
+                          if (_token != null)
+                            _ReaderStatsPanel(progress: _progress),
                           if (_taxonomyError case final String error)
                             _CatalogMessage(
                               message: error,
@@ -261,8 +273,22 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       sliver: SliverList.separated(
                         itemCount: _articles.length,
-                        itemBuilder: (_, index) =>
-                            ArticleCard(article: _articles[index]),
+                        itemBuilder: (_, index) {
+                          final article = _articles[index];
+                          return ListenableBuilder(
+                            listenable: _progress,
+                            builder: (context, _) => ArticleCard(
+                              article: article,
+                              isRead: _progress.isRead(article),
+                              onTap: () => ArticleDetailScreen.open(
+                                context,
+                                slug: article.slug,
+                                api: widget.api,
+                                progress: _progress,
+                              ),
+                            ),
+                          );
+                        },
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
                       ),
                     ),
@@ -339,6 +365,68 @@ class _CatalogMessage extends StatelessWidget {
             TextButton(onPressed: onRetry, child: Text(label)),
         ],
       ),
+    );
+  }
+}
+
+class _ReaderStatsPanel extends StatelessWidget {
+  final ReaderProgress progress;
+
+  const _ReaderStatsPanel({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: progress,
+      builder: (context, _) {
+        final stats = progress.stats;
+        final error = progress.statsError;
+        if (stats == null && !progress.statsLoading && error == null) {
+          return const SizedBox.shrink();
+        }
+
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Statistik bacaan',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  if (stats != null) ...[
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 4,
+                      children: [
+                        Text('${stats.read} artikel dibaca'),
+                        Text('${stats.mine} artikel milikmu'),
+                      ],
+                    ),
+                  ],
+                  if (progress.statsLoading) ...[
+                    const SizedBox(height: 8),
+                    const LinearProgressIndicator(
+                      semanticsLabel: 'Memuat statistik',
+                    ),
+                  ],
+                  if (error != null)
+                    _CatalogMessage(
+                      message: error,
+                      actionLabel: 'Muat ulang statistik',
+                      onRetry: progress.refreshStats,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

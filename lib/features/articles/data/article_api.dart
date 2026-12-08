@@ -35,25 +35,64 @@ class ArticleApi {
       'tag': ?tag,
     };
     final endpoint = _catalog;
-    return _fetch(
+    return _fetchList(
       query.isEmpty ? endpoint : endpoint.replace(queryParameters: query),
       token,
       (json) => Article.fromJson(json, baseUri: endpoint),
     );
   }
 
-  Future<List<ArticleCategory>> fetchCategories({String? token}) =>
-      _fetch(_catalog.resolve('categories/'), token, ArticleCategory.fromJson);
+  Future<List<ArticleCategory>> fetchCategories({String? token}) => _fetchList(
+    _catalog.resolve('categories/'),
+    token,
+    ArticleCategory.fromJson,
+  );
 
   Future<List<Tag>> fetchTags({String? token}) =>
-      _fetch(_catalog.resolve('tags/'), token, Tag.fromJson);
+      _fetchList(_catalog.resolve('tags/'), token, Tag.fromJson);
 
-  Future<List<T>> _fetch<T>(
+  Future<ArticleDetail> fetchDetail(String slug, {String? token}) => _fetch(
+    _catalog.resolve('detail/${Uri.encodeComponent(slug)}/'),
+    token,
+    (data) =>
+        ArticleDetail.fromJson(data as Map<String, dynamic>, baseUri: _catalog),
+  );
+
+  Future<ReaderStats> fetchStats({required String token}) => _fetch(
+    _catalog.resolve('stats/'),
+    token,
+    (data) => ReaderStats.fromJson(data as Map<String, dynamic>),
+  );
+
+  Future<ReadingCompletion> markFinished(
+    String slug, {
+    required String token,
+  }) => _fetch(
+    _catalog.resolve('${Uri.encodeComponent(slug)}/finished/'),
+    token,
+    (data) => ReadingCompletion.fromJson(data as Map<String, dynamic>),
+    method: 'POST',
+  );
+
+  Future<List<T>> _fetchList<T>(
     Uri url,
     String? token,
     T Function(Map<String, dynamic>) parse,
-  ) async {
-    final request = http.Request('GET', url)
+  ) => _fetch(
+    url,
+    token,
+    (data) => (data as List<dynamic>)
+        .map((row) => parse(row as Map<String, dynamic>))
+        .toList(),
+  );
+
+  Future<T> _fetch<T>(
+    Uri url,
+    String? token,
+    T Function(Object?) parse, {
+    String method = 'GET',
+  }) async {
+    final request = http.Request(method, url)
       ..followRedirects = false
       ..headers['Accept'] = 'application/json';
     if (token != null) request.headers['Authorization'] = 'Token $token';
@@ -74,13 +113,13 @@ class ArticleApi {
     }
 
     final code = response.statusCode;
-    if (code != 200) {
+    if (code != 200 && !(method == 'POST' && code == 201)) {
       throw ArticleApiException(_errorMessage(response), statusCode: code);
     }
 
     try {
-      final data = jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
-      return data.map((row) => parse(row as Map<String, dynamic>)).toList();
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      return parse(data);
     } on FormatException {
       throw _invalidResponse;
     } on TypeError {

@@ -37,4 +37,29 @@ void main() {
     );
     expect(ArticleStatus.fromJson('FUTURE_STATUS'), ArticleStatus.unknown);
   });
+
+  test('maps detail fields and related articles with the list model', () {
+    final detail = ArticleDetail.fromJson(
+      detailJson(
+        related: [
+          {
+            ...articleJson(),
+            'slug': 'kompos',
+            'image_url': '/media/articles/cover.png',
+          },
+        ],
+      ),
+      baseUri: Uri.parse('https://example.test/api/v1/articles/'),
+    );
+    expect(detail.content, contains('\n\n'));
+    expect(detail.readingMinutes, 4);
+    expect(detail.readsCount, 11);
+    expect(detail.readByMe, isFalse);
+    expect(detail.relatedArticles.single.slug, 'kompos');
+    expect(detail.relatedArticles.single.readByMe, isTrue);
+    expect(
+      detail.relatedArticles.single.imageUrl.toString(),
+      'https://example.test/media/articles/cover.png',
+    );
+  });
 }
