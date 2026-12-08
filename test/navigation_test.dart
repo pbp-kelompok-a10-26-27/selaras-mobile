@@ -15,7 +15,6 @@ const modules = {
   'Green Donations': 'Green Donations',
   'Pusat Bantuan': 'Bantuan',
   'Notifikasi': 'Notifikasi',
-  'Admin Dashboard': 'Admin Dashboard',
 };
 
 Finder get _appBarTitle =>
@@ -86,20 +85,23 @@ void main() {
 
   testWidgets('every module page opens from the home grid', (tester) async {
     await _pumpApp(tester);
-    // Grid labels differ slightly from the page titles
+    // Shortcut labels differ slightly from the page titles
     const cards = {
       'Akun': 'Akun',
-      'Articles': 'Articles & Education',
-      'Challenges': 'Green Challenges',
+      'Artikel': 'Articles & Education',
+      'Challenge': 'Green Challenges',
       'Feed': 'Community Feed',
-      'Donations': 'Green Donations',
+      'Donasi': 'Green Donations',
       'Bantuan': 'Bantuan',
-      'Notifikasi': 'Notifikasi',
-      'Dashboard': 'Admin Dashboard',
     };
 
     for (final card in cards.entries) {
-      await tester.tap(find.text(card.key).first);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('shortcuts')),
+          matching: find.text(card.key),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(
         find.descendant(
@@ -112,7 +114,7 @@ void main() {
 
       // Back to Home for the next card
       await _systemBack(tester);
-      expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
+      expect(find.text('Akses cepat'), findsOneWidget);
     }
   });
 
@@ -135,7 +137,7 @@ void main() {
 
     // One back press returns to Home, not to Articles
     await _systemBack(tester);
-    expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
+    expect(find.text('Akses cepat'), findsOneWidget);
   });
 
   testWidgets('drawer Home returns to the home page', (tester) async {
@@ -148,7 +150,7 @@ void main() {
     await _openDrawer(tester);
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
+    expect(find.text('Akses cepat'), findsOneWidget);
   });
 
   testWidgets('tapping the current page in the drawer just closes it', (
@@ -171,7 +173,7 @@ void main() {
 
     expect(_appBarTitle, findsOneWidget);
     await _systemBack(tester);
-    expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
+    expect(find.text('Akses cepat'), findsOneWidget);
   });
 
   testWidgets('a module page shows the endpoint check result', (tester) async {

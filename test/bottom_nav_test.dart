@@ -8,7 +8,7 @@ import 'package:selaras_mobile/core/widgets/app_bottom_nav.dart';
 import 'support/fake_backend.dart';
 import 'support/fake_profile.dart';
 
-const home = 'Welcome to SELARAS Mobile';
+const home = 'Akses cepat';
 
 Finder tab(String label) =>
     find.descendant(of: find.byType(AppBottomNav), matching: find.text(label));
@@ -65,6 +65,10 @@ void main() {
     await tapAndSettle(tester, tab('Akun'));
 
     expect(find.text('Kamu belum masuk'), findsOneWidget);
-    expect(backend.requests, isEmpty);
+    // Only public content was asked for
+    expect(
+      backend.requests.where((r) => r.headers.containsKey('Authorization')),
+      isEmpty,
+    );
   });
 }

@@ -26,6 +26,10 @@ class ApiEndpoints {
 
   static String get _v1 => "$baseUrl/api/v1";
 
+  // User dashboard (home) and admin dashboard
+  static String get dashboard => "$_v1/dashboard/";
+  static String get home => "${dashboard}home/";
+
   // Module Endpoints (DRF v1 API)
   static String get articles => "$_v1/articles/";
   static String get challenges => "$_v1/challenges/";

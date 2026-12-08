@@ -10,7 +10,7 @@ import 'package:selaras_mobile/main.dart';
 
 import 'support/fake_backend.dart';
 
-const home = 'Welcome to SELARAS Mobile';
+const home = 'Akses cepat';
 
 Finder field(String key) => find.byKey(Key(key));
 Finder button(String label) => find.widgetWithText(AppButton, label);
@@ -53,7 +53,10 @@ void main() {
       expect(backend.bodyOf(0)['username'], 'steven');
       expect(auth.isSignedIn, isTrue);
       expect(find.text(home), findsOneWidget);
-      expect(find.text('Masuk sebagai steven'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^(Pagi|Siang|Sore|Malam), steven!')),
+        findsOneWidget,
+      );
       expect(find.text('Kamu udah masuk'), findsOneWidget);
     });
 
@@ -116,7 +119,7 @@ void main() {
       await tapAndSettle(tester, find.text('Jelajahi dulu tanpa akun'));
 
       expect(auth.status, AuthStatus.guest);
-      expect(find.text('Kamu lagi mampir sebagai tamu'), findsOneWidget);
+      expect(find.text('Masuk biar progresmu kesimpan'), findsOneWidget);
 
       // A guest can still sign in later and lands back home
       await tapAndSettle(tester, find.text('Masuk'));
@@ -124,7 +127,10 @@ void main() {
       await tester.enterText(field('login-username'), 'steven');
       await tester.enterText(field('login-password'), backend.password);
       await tapAndSettle(tester, button('Masuk'));
-      expect(find.text('Masuk sebagai steven'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^(Pagi|Siang|Sore|Malam), steven!')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('explains an expired session', (tester) async {
@@ -325,13 +331,6 @@ void main() {
       expect(find.text('Kamu udah keluar'), findsOneWidget);
     });
 
-    testWidgets('logs out from the home card', (tester) async {
-      await pumpApp(tester, backend: backend, session: savedSession());
-      await tapAndSettle(tester, find.text('Keluar'));
-      await tapAndSettle(tester, button('Ya, keluar'));
-      expect(find.text('Selamat datang lagi!'), findsOneWidget);
-    });
-
     testWidgets('logs out from the drawer', (tester) async {
       await pumpApp(tester, backend: backend, session: savedSession());
       await openAccount(tester);
@@ -365,7 +364,7 @@ void main() {
         return jsonResponse({'detail': 'admins only'}, 403);
       });
       await pumpApp(tester, backend: backend, session: savedSession());
-      await tapAndSettle(tester, find.text('Dashboard'));
+      await tapAndSettle(tester, find.text('Donasi'));
 
       expect(sent, contains('Token token-1'));
       expect(find.textContaining('has no access'), findsOneWidget);

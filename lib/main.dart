@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'core/navigation/route_names.dart';
+import 'core/navigation/route_observer.dart';
 import 'core/theme/app_fonts.dart';
 import 'core/theme/app_theme.dart';
 import 'features/accounts/screens/accounts_screen.dart';
@@ -23,7 +24,7 @@ import 'features/feed/screens/feed_screen.dart';
 import 'features/helpdesk/screens/create_ticket_screen.dart';
 import 'features/helpdesk/screens/helpdesk_screen.dart';
 import 'features/helpdesk/screens/ticket_detail_screen.dart';
-import 'features/home/screens/menu_screen.dart';
+import 'features/home/screens/home_screen.dart';
 import 'features/notifications/screens/notifications_screen.dart';
 import 'features/notifications/state/unread_controller.dart';
 import 'features/notifications/state/unread_scope.dart';
@@ -91,11 +92,12 @@ class _SelarasAppState extends State<SelarasApp> {
         controller: _unread,
         child: MaterialApp(
           navigatorKey: _navigator,
+          navigatorObservers: [routeObserver],
           title: 'SELARAS Mobile',
           theme: AppTheme.lightTheme,
           initialRoute: AppRoutes.home,
           routes: {
-            AppRoutes.home: (_) => AuthGate(home: (_) => MenuScreen()),
+            AppRoutes.home: (_) => AuthGate(home: (_) => const HomeScreen()),
             AppRoutes.login: (_) => const LoginScreen(),
             AppRoutes.register: (_) => const RegisterScreen(),
             AppRoutes.forgotPassword: (_) => const ForgotPasswordScreen(),
