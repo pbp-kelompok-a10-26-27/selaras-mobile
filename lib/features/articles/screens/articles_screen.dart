@@ -3,13 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/left_drawer.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../accounts/state/auth_scope.dart';
 import '../data/article_api.dart';
 import '../models/article.dart';
 import '../state/reader_progress.dart';
 import '../widgets/article_card.dart';
+import '../widgets/article_catalog_hero.dart';
+import 'article_editor_screen.dart';
 import 'article_detail_screen.dart';
 import 'my_articles_screen.dart';
+import 'article_review_screen.dart';
+import 'category_management_screen.dart';
+import '../widgets/article_theme.dart';
 
 class ArticlesScreen extends StatefulWidget {
   final ArticleApi api;
@@ -35,6 +41,9 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
   List<Tag> _tags = const [];
   List<Article> _articles = const [];
   var _loading = true;
+  // A preserved State may have no value for fields added by hot reload.
+  bool? _showCategories;
+  bool? _showTopics;
   String? _articleError;
   String? _taxonomyError;
 
@@ -64,6 +73,14 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
     await Future.wait([_loadCatalog(), _progress.refreshStats()]);
   }
 
+  Future<void> _writeArticle() async {
+    if (_token == null) return;
+    final saved = await Navigator.of(context).push<OwnedArticle>(
+      MaterialPageRoute(builder: (_) => ArticleEditorScreen(api: widget.api)),
+    );
+    if (saved != null && mounted) await _refresh();
+  }
+
   void _openMyArticles() {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -77,11 +94,42 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
     );
   }
 
+  void _openAdmin({required bool categories}) {
+    if (AuthScope.of(context).user?.isAdmin != true || _token == null) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => categories
+            ? CategoryManagementScreen(
+                api: widget.api,
+                onChanged: _adminChanged,
+              )
+            : ArticleReviewScreen(
+                api: widget.api,
+                progress: _progress,
+                onChanged: _adminChanged,
+              ),
+      ),
+    );
+  }
+
+  void _adminChanged() {
+    if (mounted) unawaited(_reloadAfterAdminChange());
+  }
+
+  Future<void> _reloadAfterAdminChange() async {
+    final token = _token;
+    await Future.wait([
+      _loadTaxonomy(reconcile: true),
+      _progress.refreshStats(),
+    ]);
+    if (mounted && token == _token) await _loadArticles();
+  }
+
   Future<void> _loadCatalog() async {
     await Future.wait([_loadArticles(), _loadTaxonomy()]);
   }
 
-  Future<void> _loadTaxonomy() async {
+  Future<void> _loadTaxonomy({bool reconcile = false}) async {
     final request = ++_taxonomyRequest;
     setState(() => _taxonomyError = null);
     try {
@@ -93,6 +141,12 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
       setState(() {
         _categories = categories;
         _tags = tags;
+        if (reconcile) {
+          _category = categories
+              .where((category) => category.id == _category?.id)
+              .firstOrNull;
+          _tag = tags.where((tag) => tag.id == _tag?.id).firstOrNull;
+        }
       });
     } on ParallelWaitError<
       (List<ArticleCategory>?, List<Tag>?),
@@ -159,7 +213,10 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ArticleTheme(builder: _build);
+
+  Widget _build(BuildContext context) {
+    final isAdmin = AuthScope.of(context).user?.isAdmin == true;
     final hasFilters =
         _search.text.isNotEmpty || _category != null || _tag != null;
 
@@ -175,192 +232,325 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: RefreshIndicator(
-              onRefresh: _refresh,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  SliverPadding(
-                    padding: const EdgeInsets.all(16),
-                    sliver: SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          TextField(
-                            controller: _search,
-                            onChanged: _onSearchChanged,
-                            textInputAction: TextInputAction.search,
-                            onSubmitted: (_) => unawaited(_loadArticles()),
-                            decoration: const InputDecoration(
-                              labelText: 'Cari artikel',
-                              prefixIcon: Icon(Icons.search),
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+            constraints: const BoxConstraints(maxWidth: 1240),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final columns = width >= 1024 ? 3 : (width >= 680 ? 2 : 1);
+                final gutter = width >= 680 ? 24.0 : 16.0;
+                final gap = columns == 1 ? 14.0 : 18.0;
+                return RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 12),
+                        sliver: SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _CatalogFilter(
-                                label: 'Kategori',
-                                selected: _category?.slug,
-                                selectedLabel: _category?.name,
-                                options: {
-                                  for (final item in _categories)
-                                    item.slug: item.name,
-                                },
-                                onSelect: (slug) {
-                                  _category = slug == ''
-                                      ? null
-                                      : _categories
-                                            .where((item) => item.slug == slug)
-                                            .firstOrNull;
-                                  unawaited(_loadArticles());
-                                },
+                              ArticleCatalogHero(
+                                actions: _token == null
+                                    ? null
+                                    : _catalogActions(isAdmin),
                               ),
-                              _CatalogFilter(
-                                label: 'Tag',
-                                selected: _tag?.slug,
-                                selectedLabel: _tag?.name,
-                                options: {
-                                  for (final item in _tags)
-                                    item.slug: item.name,
-                                },
-                                onSelect: (slug) {
-                                  _tag = slug == ''
-                                      ? null
-                                      : _tags
-                                            .where((item) => item.slug == slug)
-                                            .firstOrNull;
-                                  unawaited(_loadArticles());
-                                },
+                              const SizedBox(height: 10),
+                              _filterPanel(hasFilters, columns > 1),
+                              if (_token != null)
+                                _ReaderStatsPanel(progress: _progress),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Temukan cerita pilihan',
+                                style: articleHeading(27),
                               ),
-                              if (hasFilters)
-                                TextButton(
-                                  onPressed: _reset,
-                                  child: const Text('Reset filter'),
+                              if (!_loading && _articleError == null) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${_articles.length} artikel',
+                                  style: Theme.of(context).textTheme.bodyMedium,
                                 ),
+                              ],
                             ],
                           ),
-                          if (_token != null) ...[
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton(
-                                onPressed: _openMyArticles,
-                                child: const Text('My Articles'),
-                              ),
-                            ),
-                            _ReaderStatsPanel(progress: _progress),
-                          ],
-                          if (_taxonomyError case final String error)
-                            _CatalogMessage(
-                              message: error,
-                              actionLabel: 'Muat ulang filter',
-                              onRetry: _loadTaxonomy,
-                            ),
-                        ],
+                        ),
                       ),
-                    ),
+                      if (_loading)
+                        const SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
+                        )
+                      else if (_articleError case final String error)
+                        SliverToBoxAdapter(
+                          child: _CatalogMessage(
+                            message: error,
+                            actionLabel: 'Coba lagi',
+                            onRetry: _loadArticles,
+                          ),
+                        )
+                      else if (_articles.isEmpty)
+                        SliverToBoxAdapter(
+                          child: _CatalogMessage(
+                            message: hasFilters
+                                ? 'Tidak ada artikel yang cocok.'
+                                : 'Belum ada artikel yang tersedia.',
+                          ),
+                        )
+                      else
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
+                          sliver: SliverList.separated(
+                            itemCount:
+                                (_articles.length + columns - 1) ~/ columns,
+                            itemBuilder: (_, row) => Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (
+                                  var column = 0;
+                                  column < columns;
+                                  column++
+                                ) ...[
+                                  if (column > 0) SizedBox(width: gap),
+                                  Expanded(
+                                    child:
+                                        row * columns + column <
+                                            _articles.length
+                                        ? _articleCard(
+                                            _articles[row * columns + column],
+                                          )
+                                        : const SizedBox.shrink(),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            separatorBuilder: (_, _) => SizedBox(height: gap),
+                          ),
+                        ),
+                    ],
                   ),
-                  if (_loading)
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    )
-                  else if (_articleError case final String error)
-                    SliverToBoxAdapter(
-                      child: _CatalogMessage(
-                        message: error,
-                        actionLabel: 'Coba lagi',
-                        onRetry: _loadArticles,
-                      ),
-                    )
-                  else if (_articles.isEmpty)
-                    SliverToBoxAdapter(
-                      child: _CatalogMessage(
-                        message: hasFilters
-                            ? 'Tidak ada artikel yang cocok.'
-                            : 'Belum ada artikel yang tersedia.',
-                      ),
-                    )
-                  else
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      sliver: SliverList.separated(
-                        itemCount: _articles.length,
-                        itemBuilder: (_, index) {
-                          final article = _articles[index];
-                          return ListenableBuilder(
-                            listenable: _progress,
-                            builder: (context, _) => ArticleCard(
-                              article: article,
-                              isRead: _progress.isRead(article),
-                              onTap: () => ArticleDetailScreen.open(
-                                context,
-                                slug: article.slug,
-                                api: widget.api,
-                                progress: _progress,
-                              ),
-                            ),
-                          );
-                        },
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      ),
-                    ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _catalogActions(bool isAdmin) {
+    final outline = OutlinedButton.styleFrom(
+      foregroundColor: AppColors.neutral50,
+      side: const BorderSide(color: AppColors.secondary300),
+    );
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primary300,
+            foregroundColor: AppColors.secondary900,
+          ),
+          onPressed: _writeArticle,
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('Tulis artikel'),
+        ),
+        OutlinedButton(
+          style: outline,
+          onPressed: _openMyArticles,
+          child: const Text('My Articles'),
+        ),
+        if (isAdmin) ...[
+          OutlinedButton(
+            style: outline,
+            onPressed: () => _openAdmin(categories: false),
+            child: const Text('Review artikel'),
+          ),
+          OutlinedButton(
+            style: outline,
+            onPressed: () => _openAdmin(categories: true),
+            child: const Text('Kelola kategori'),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _filterPanel(bool hasFilters, bool wide) {
+    final search = TextField(
+      controller: _search,
+      onChanged: _onSearchChanged,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) => unawaited(_loadArticles()),
+      decoration: const InputDecoration(
+        labelText: 'Cari artikel',
+        hintText: 'Judul, ringkasan, atau kategori',
+        prefixIcon: Icon(Icons.search),
+      ),
+    );
+    final categories = _categories
+        .map((item) => (slug: item.slug, label: item.name))
+        .toList();
+    final topics = _tags
+        .map((item) => (slug: item.slug, label: '#${item.name}'))
+        .toList();
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      child: Padding(
+        padding: EdgeInsets.all(wide ? 18 : 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (wide)
+              Row(
+                children: [
+                  Expanded(child: search),
+                  const SizedBox(width: 12),
+                  FilledButton.icon(
+                    onPressed: _loadArticles,
+                    icon: const Icon(Icons.search, size: 18),
+                    label: const Text('Jelajahi artikel'),
+                  ),
+                ],
+              )
+            else
+              search,
+            const Divider(height: 18, color: AppColors.neutral400),
+            _FilterGroup(
+              title: 'Kategori',
+              options: categories,
+              selected: _category?.slug,
+              visibleLimit: wide ? 8 : 4,
+              expanded: _showCategories == true,
+              onExpand: () =>
+                  setState(() => _showCategories = _showCategories != true),
+              onSelect: (slug) {
+                _category = _categories
+                    .where((item) => item.slug == slug)
+                    .firstOrNull;
+                unawaited(_loadArticles());
+              },
+            ),
+            const Divider(height: 18, color: AppColors.neutral400),
+            _FilterGroup(
+              title: 'Topik',
+              options: topics,
+              selected: _tag?.slug,
+              visibleLimit: wide ? 10 : 4,
+              expanded: _showTopics == true,
+              onExpand: () => setState(() => _showTopics = _showTopics != true),
+              onSelect: (slug) {
+                _tag = _tags.where((item) => item.slug == slug).firstOrNull;
+                unawaited(_loadArticles());
+              },
+            ),
+            if (hasFilters)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _reset,
+                  child: const Text('Reset filter'),
+                ),
+              ),
+            if (_taxonomyError case final String error)
+              _CatalogMessage(
+                message: error,
+                actionLabel: 'Muat ulang filter',
+                onRetry: _loadTaxonomy,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _articleCard(Article article) => ListenableBuilder(
+    listenable: _progress,
+    builder: (context, _) => ArticleCard(
+      article: article,
+      isRead: _progress.isRead(article),
+      onTap: () => ArticleDetailScreen.open(
+        context,
+        slug: article.slug,
+        api: widget.api,
+        progress: _progress,
+      ),
+    ),
+  );
 }
 
-class _CatalogFilter extends StatelessWidget {
-  final String label;
+class _FilterGroup extends StatelessWidget {
+  final String title;
+  final List<({String slug, String label})> options;
   final String? selected;
-  final String? selectedLabel;
-  final Map<String, String> options;
-  final ValueChanged<String> onSelect;
+  final int visibleLimit;
+  final bool expanded;
+  final VoidCallback onExpand;
+  final ValueChanged<String?> onSelect;
 
-  const _CatalogFilter({
-    required this.label,
-    required this.selected,
-    required this.selectedLabel,
+  const _FilterGroup({
+    required this.title,
     required this.options,
+    required this.selected,
+    required this.visibleLimit,
+    required this.expanded,
+    required this.onExpand,
     required this.onSelect,
   });
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<String>(
-      enabled: options.isNotEmpty || selected != null,
-      tooltip: 'Filter ${label.toLowerCase()}',
-      initialValue: selected ?? '',
-      onSelected: onSelect,
-      itemBuilder: (_) => [
-        PopupMenuItem(value: '', child: Text('Semua ${label.toLowerCase()}')),
-        for (final option in options.entries)
-          PopupMenuItem(value: option.key, child: Text(option.value)),
-      ],
-      child: Chip(
-        label: Text(
-          selectedLabel == null ? label : '$label: $selectedLabel',
-          overflow: TextOverflow.ellipsis,
-        ),
-        avatar: const Icon(Icons.expand_more, size: 18),
-        backgroundColor: selected == null
-            ? null
-            : Theme.of(context).colorScheme.secondaryContainer,
+    final visible = expanded ? options : options.take(visibleLimit).toList();
+    final hiddenSelected = options
+        .skip(visibleLimit)
+        .where((item) => item.slug == selected)
+        .firstOrNull;
+    Widget chip(String label, String? slug) => ChoiceChip(
+      label: Text(label, overflow: TextOverflow.ellipsis),
+      selected: selected == slug,
+      showCheckmark: false,
+      side: BorderSide(
+        color: selected == slug ? AppColors.primary500 : AppColors.neutral400,
       ),
+      shape: title == 'Topik'
+          ? const StadiumBorder()
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      onSelected: (value) {
+        if (value) onSelect(slug);
+      },
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 6,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            chip('Semua', null),
+            for (final item in visible) chip(item.label, item.slug),
+            if (!expanded && hiddenSelected != null)
+              chip(hiddenSelected.label, hiddenSelected.slug),
+            if (options.length > visibleLimit)
+              TextButton(
+                onPressed: onExpand,
+                child: Text(
+                  expanded
+                      ? 'Tampilkan lebih sedikit'
+                      : 'Lihat semua ${title.toLowerCase()}',
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

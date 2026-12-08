@@ -6,6 +6,8 @@ import '../../../core/navigation/route_names.dart';
 import '../../accounts/state/auth_scope.dart';
 import '../data/article_api.dart';
 import '../models/article.dart';
+import '../widgets/article_theme.dart';
+import '../../../core/constants/app_colors.dart';
 import 'article_editor_screen.dart';
 
 class MyArticlesScreen extends StatefulWidget {
@@ -154,7 +156,9 @@ class _MyArticlesScreenState extends State<MyArticlesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ArticleTheme(builder: _build);
+
+  Widget _build(BuildContext context) {
     final auth = AuthScope.of(context);
     return PopScope(
       canPop: !_busy,
@@ -307,10 +311,10 @@ class _OwnedArticleCard extends StatelessWidget {
     final theme = Theme.of(context);
     final note = article.reviewNote?.trim();
     final color = switch (article.status) {
-      ArticleStatus.published => theme.colorScheme.secondaryContainer,
-      ArticleStatus.pending => theme.colorScheme.primaryContainer,
-      ArticleStatus.rejected => theme.colorScheme.errorContainer,
-      _ => theme.colorScheme.surfaceContainerHighest,
+      ArticleStatus.published => AppColors.secondary100,
+      ArticleStatus.pending => AppColors.orange.withValues(alpha: .20),
+      ArticleStatus.rejected => AppColors.tertiary200,
+      _ => AppColors.neutral50,
     };
     return Card(
       margin: EdgeInsets.zero,
@@ -323,7 +327,7 @@ class _OwnedArticleCard extends StatelessWidget {
               label: Text(_statusLabel(article.status)),
               backgroundColor: color,
             ),
-            Text(article.title, style: theme.textTheme.titleMedium),
+            Text(article.title, style: articleHeading(22)),
             if (article.summary.isNotEmpty)
               Text(
                 article.summary,

@@ -7,6 +7,7 @@ import '../../accounts/state/auth_scope.dart';
 import '../data/article_api.dart';
 import '../data/article_image_picker.dart';
 import '../models/article.dart';
+import '../widgets/article_theme.dart';
 import '../models/article_draft.dart';
 import '../widgets/article_card.dart';
 
@@ -221,7 +222,9 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ArticleTheme(builder: _build);
+
+  Widget _build(BuildContext context) {
     final auth = AuthScope.of(context);
     return PopScope(
       canPop: !_saving,
@@ -277,6 +280,8 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text('Naskah artikel', style: articleHeading(25)),
+            const SizedBox(height: 10),
             _textField(
               'Judul',
               'title',
@@ -299,6 +304,8 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
                     : null;
               },
             ),
+            Text('Kategori dan topik', style: articleHeading(22)),
+            const SizedBox(height: 10),
             DropdownButtonFormField<int>(
               key: const Key('article-category'),
               initialValue: selectedCategory,
@@ -372,8 +379,8 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
             ),
             const SizedBox(height: 8),
             if (_image case final ArticleImage image)
-              AspectRatio(
-                aspectRatio: 2,
+              SizedBox(
+                height: 176,
                 child: Image.memory(
                   image.bytes,
                   fit: BoxFit.contain,
@@ -383,7 +390,10 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
                 ),
               )
             else if (!_clearImage && _existingImage != null)
-              ArticleCover(url: _existingImage),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: ArticleCover(url: _existingImage, maxHeight: 176),
+              ),
             Wrap(
               spacing: 8,
               children: [
@@ -480,7 +490,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
 
   InputDecoration _decoration(String label, String field) => InputDecoration(
     labelText: label,
-    border: const OutlineInputBorder(),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
     errorText: _fieldErrors[field],
     errorMaxLines: 4,
   );

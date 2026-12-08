@@ -120,6 +120,52 @@ class ArticleApi {
   Future<void> deleteArticle(String slug, {required String token}) =>
       _fetch<void>(_detailEndpoint(slug), token, (_) {}, method: 'DELETE');
 
+  Future<List<Article>> fetchReviewQueue({required String token}) => _fetchList(
+    _catalog.replace(queryParameters: {'status': 'PENDING'}),
+    token,
+    (json) => Article.fromJson(json, baseUri: _catalog),
+  );
+
+  Future<void> reviewArticle(
+    String slug, {
+    required String token,
+    required ArticleReviewDecision decision,
+    required String note,
+  }) => _fetch<void>(
+    _catalog.resolve('${Uri.encodeComponent(slug)}/review/'),
+    token,
+    (_) {},
+    method: 'POST',
+    body: {'decision': decision.name, 'review_note': note},
+  );
+
+  Future<List<ManagedArticleCategory>> fetchManagedCategories({
+    required String token,
+  }) => _fetchList(
+    _catalog.resolve('categories/?scope=management'),
+    token,
+    ManagedArticleCategory.fromJson,
+  );
+
+  Future<ArticleCategory> saveCategory(
+    String name, {
+    required String token,
+    int? id,
+  }) => _fetch(
+    _catalog.resolve(id == null ? 'categories/' : 'categories/$id/'),
+    token,
+    (data) => ArticleCategory.fromJson(data as Map<String, dynamic>),
+    method: id == null ? 'POST' : 'PATCH',
+    body: {'name': name},
+  );
+
+  Future<void> deleteCategory(int id, {required String token}) => _fetch<void>(
+    _catalog.resolve('categories/$id/'),
+    token,
+    (_) {},
+    method: 'DELETE',
+  );
+
   Future<List<T>> _fetchList<T>(
     Uri url,
     String? token,
@@ -138,8 +184,9 @@ class ArticleApi {
     T Function(Object?) parse, {
     String method = 'GET',
     ArticleDraft? draft,
+    Map<String, Object>? body,
   }) async {
-    final request = _buildRequest(method, url, draft)
+    final request = _buildRequest(method, url, draft, body)
       ..followRedirects = false
       ..headers['Accept'] = 'application/json';
     if (token != null) request.headers['Authorization'] = 'Token $token';
@@ -179,7 +226,12 @@ class ArticleApi {
     'Format data artikel dari server tidak dikenali.',
   );
 
-  http.BaseRequest _buildRequest(String method, Uri url, ArticleDraft? draft) {
+  http.BaseRequest _buildRequest(
+    String method,
+    Uri url,
+    ArticleDraft? draft,
+    Map<String, Object>? body,
+  ) {
     final image = draft?.image;
     if (draft != null && image != null) {
       final fields = draft.toJson()..remove('tags');
@@ -202,9 +254,10 @@ class ArticleApi {
     }
 
     final request = http.Request(method, url);
-    if (draft != null) {
+    final payload = draft?.toJson() ?? body;
+    if (payload != null) {
       request.headers['Content-Type'] = 'application/json; charset=utf-8';
-      request.body = jsonEncode(draft.toJson());
+      request.body = jsonEncode(payload);
     }
     return request;
   }

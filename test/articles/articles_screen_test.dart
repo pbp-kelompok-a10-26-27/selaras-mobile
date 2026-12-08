@@ -12,6 +12,7 @@ import 'package:selaras_mobile/features/accounts/state/auth_controller.dart';
 import 'package:selaras_mobile/features/accounts/state/auth_scope.dart';
 import 'package:selaras_mobile/features/articles/data/article_api.dart';
 import 'package:selaras_mobile/features/articles/screens/articles_screen.dart';
+import 'package:selaras_mobile/features/articles/widgets/article_card.dart';
 
 import '../support/fake_backend.dart';
 import 'fixtures.dart';
@@ -20,6 +21,7 @@ Future<AuthController> pumpCatalog(
   WidgetTester tester,
   Future<http.Response> Function(http.Request) handler, {
   bool guest = false,
+  Size size = const Size(320, 700),
 }) async {
   final auth = AuthController(
     api: FakeBackend().api,
@@ -31,7 +33,7 @@ Future<AuthController> pumpCatalog(
       const FakeAccessibilityFeatures(disableAnimations: true);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   addTearDown(auth.dispose);
-  await tester.binding.setSurfaceSize(const Size(320, 700));
+  await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     AuthScope(
@@ -62,6 +64,101 @@ http.Response? catalogMetadata(http.Request request) {
 }
 
 void main() {
+  testWidgets(
+    'uninitialized filter expansion and nullable read flag render safely',
+    (tester) async {
+      await pumpCatalog(tester, (request) async {
+        final path = request.url.path;
+        if (path.endsWith('/categories/') || path.endsWith('/tags/')) {
+          return jsonResponse([
+            for (var index = 1; index <= 5; index++)
+              {
+                'id': index,
+                'name':
+                    '${path.endsWith('/tags/') ? 'Topik' : 'Kategori'} $index',
+                'slug': 'pilihan-$index',
+              },
+          ]);
+        }
+        return catalogMetadata(request) ??
+            jsonResponse([
+              {...articleJson(), 'read_by_me': null},
+            ]);
+      });
+      await tester.pumpAndSettle();
+
+      final categories = find.text('Lihat semua kategori');
+      final topics = find.text('Lihat semua topik');
+      expect(find.widgetWithText(ChoiceChip, 'Kategori 5'), findsNothing);
+      expect(find.widgetWithText(ChoiceChip, '#Topik 5'), findsNothing);
+      await revealCatalog(tester, categories);
+      await tester.tap(categories);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ChoiceChip, 'Kategori 5'), findsOneWidget);
+      await revealCatalog(tester, topics);
+      await tester.tap(topics);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ChoiceChip, '#Topik 5'), findsOneWidget);
+      await revealCatalog(tester, find.text('Panduan hidup hijau'));
+      expect(find.text('Sudah dibaca'), findsNothing);
+      expect(find.byType(ErrorWidget), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  for (final (width, columns) in [
+    (360.0, 1),
+    (430.0, 1),
+    (800.0, 2),
+    (1280.0, 3),
+  ]) {
+    testWidgets(
+      'catalog at ${width.toInt()}px uses $columns columns without overflow',
+      (tester) async {
+        await pumpCatalog(
+          tester,
+          (request) async =>
+              catalogMetadata(request) ??
+              jsonResponse([
+                for (var index = 0; index < 3; index++)
+                  {...articleJson(title: 'Cerita $index'), 'id': index + 1},
+              ]),
+          guest: true,
+          size: Size(width, 900),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Belajar dari yang tumbuh.'), findsOneWidget);
+        await revealCatalog(tester, find.text('3 artikel'));
+        expect(find.text('Temukan cerita pilihan'), findsOneWidget);
+        final cards = find.byType(ArticleCard);
+        for (var index = 0; index < columns; index++) {
+          expect(
+            tester.getTopLeft(cards.at(index)).dy,
+            tester.getTopLeft(cards.first).dy,
+          );
+          final cover = find.descendant(
+            of: cards.at(index),
+            matching: find.byType(ArticleCover),
+          );
+          final size = tester.getSize(cover);
+          expect(size.width / size.height, closeTo(16 / 9, .01));
+        }
+        if (columns > 1) {
+          expect(
+            tester.getTopLeft(cards.at(1)).dx,
+            greaterThan(tester.getTopLeft(cards.first).dx),
+          );
+        }
+        if (columns < 3) {
+          await revealCatalog(tester, find.text('Cerita $columns'));
+          expect(
+            tester.getTopLeft(cards.at(columns)).dy,
+            greaterThan(tester.getTopLeft(cards.first).dy),
+          );
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
   testWidgets('shows the catalog, applies slug filters, resets and refreshes', (
     tester,
   ) async {
@@ -77,33 +174,39 @@ void main() {
     });
     await tester.pumpAndSettle();
 
+    await revealCatalog(tester, find.text('Panduan hidup hijau'));
     expect(find.text('Panduan hidup hijau'), findsOneWidget);
     expect(
       find.text('Langkah sederhana untuk mengurangi sampah.'),
       findsOneWidget,
     );
     expect(find.textContaining('Rani'), findsOneWidget);
-    expect(find.text('Lingkungan'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('Filter kategori'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lingkungan').last);
+    await revealCatalog(tester, find.widgetWithText(ChoiceChip, 'Lingkungan'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Lingkungan'));
     await tester.pumpAndSettle();
     expect(queries.last, {'category': 'lingkungan'});
 
-    await tester.tap(find.byTooltip('Filter tag'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Daur ulang'));
+    final topic = find.widgetWithText(ChoiceChip, '#Daur ulang');
+    await revealCatalog(tester, topic);
+    await tester.tap(topic);
     await tester.pumpAndSettle();
     expect(queries.last, {'category': 'lingkungan', 'tag': 'daur-ulang'});
+    await revealCatalog(tester, find.text('Tidak ada artikel yang cocok.'));
     expect(find.text('Tidak ada artikel yang cocok.'), findsOneWidget);
 
+    await revealCatalog(tester, find.text('Reset filter'));
     await tester.tap(find.text('Reset filter'));
     await tester.pumpAndSettle();
     expect(queries.last, isEmpty);
-    expect(find.text('Panduan hidup hijau'), findsOneWidget);
+    await revealCatalog(tester, find.text('Panduan hidup hijau'));
 
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(0);
+    await tester.pumpAndSettle();
     final beforeRefresh = queries.length;
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 430));
     await tester.pumpAndSettle();
@@ -126,7 +229,7 @@ void main() {
       if (search == 'kompos') return second.future;
       return jsonResponse([articleJson(title: 'Artikel terbaru')]);
     });
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await revealCatalog(tester, find.byType(TextField));
 
     await tester.enterText(find.byType(TextField), 'kom');
     await tester.pump(const Duration(milliseconds: 200));
@@ -141,10 +244,12 @@ void main() {
     await tester.enterText(find.byType(TextField), 'daun');
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
+    await revealCatalog(tester, find.text('Artikel terbaru'));
     expect(find.text('Artikel terbaru'), findsOneWidget);
     second.complete(jsonResponse([articleJson(title: 'Artikel kompos')]));
     await tester.pumpAndSettle();
     expect(find.text('Artikel kompos'), findsNothing);
+    await revealCatalog(tester, find.text('Artikel terbaru'));
     expect(find.text('Artikel terbaru'), findsOneWidget);
   });
 
@@ -159,10 +264,12 @@ void main() {
       return jsonResponse([articleJson()]);
     });
     await tester.pumpAndSettle();
+    await revealCatalog(tester, find.text('Coba lagi'));
     expect(find.textContaining('Tidak bisa terhubung'), findsOneWidget);
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     expect(attempts, 2);
+    await revealCatalog(tester, find.text('Panduan hidup hijau'));
     expect(find.text('Panduan hidup hijau'), findsOneWidget);
   });
 
@@ -207,7 +314,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Panduan hidup hijau'), findsOneWidget);
     expect(find.text('Lingkungan'), findsOneWidget);
-    expect(find.text('Daur ulang'), findsOneWidget);
+    expect(find.text('#Daur ulang'), findsOneWidget);
     expect(find.textContaining('Rani'), findsOneWidget);
     expect(find.textContaining('4 menit baca'), findsOneWidget);
     expect(
@@ -254,6 +361,7 @@ void main() {
         }
       });
       await tester.pumpAndSettle();
+      await revealCatalog(tester, find.text('2 artikel dibaca'));
       expect(find.text('2 artikel dibaca'), findsOneWidget);
       expect(find.text('5 artikel milikmu'), findsOneWidget);
       await openArticle(tester);
@@ -383,10 +491,12 @@ void main() {
             ]);
       });
       await tester.pumpAndSettle();
+      await revealCatalog(tester, find.text('Muat ulang statistik'));
       expect(find.textContaining('HTTP 503'), findsOneWidget);
       await tester.tap(find.text('Muat ulang statistik'));
       await tester.pumpAndSettle();
       expect(find.text('8 artikel dibaca'), findsOneWidget);
+      await revealCatalog(tester, find.text('Sudah dibaca'));
       expect(find.text('Sudah dibaca'), findsOneWidget);
       await auth.logout();
       auth.continueAsGuest();
@@ -419,7 +529,7 @@ void main() {
       // Stats are still loading, so advance the route without waiting for idle.
       await tester.pump();
       final title = find.text('Panduan hidup hijau');
-      await tester.ensureVisible(title);
+      await revealCatalog(tester, title);
       await tester.tap(title);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -441,10 +551,22 @@ void main() {
   );
 }
 
+Future<void> revealCatalog(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      finder,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
+  await tester.ensureVisible(finder);
+  await tester.pump();
+}
+
 Future<void> openArticle(WidgetTester tester) async {
   await tester.pumpAndSettle();
   final title = find.text('Panduan hidup hijau');
-  await tester.ensureVisible(title);
+  await revealCatalog(tester, title);
   await tester.tap(title);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));

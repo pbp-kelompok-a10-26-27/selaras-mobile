@@ -174,3 +174,19 @@ class OwnedArticles {
               (json['counts'] as Map<String, dynamic>)[status.apiValue] as int,
       });
 }
+
+enum ArticleReviewDecision { approve, reject }
+
+class ManagedArticleCategory extends ArticleCategory {
+  final int total;
+  final int published;
+
+  ManagedArticleCategory.fromJson(Map<String, dynamic> json)
+    : total = json['total'] as int,
+      published = json['published'] as int,
+      super(
+        id: json['id'] as int,
+        name: json['name'] as String,
+        slug: json['slug'] as String,
+      );
+}
