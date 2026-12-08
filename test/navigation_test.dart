@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:selaras_mobile/core/network/api_check.dart';
 import 'package:selaras_mobile/features/challenges/data/challenges_api.dart';
+import 'package:selaras_mobile/features/feed/services/feed_api.dart';
 
 import 'support/fake_backend.dart';
 
@@ -66,9 +67,17 @@ void main() {
         headers: {'content-type': 'application/json'},
       );
     });
+    FeedApi.defaultClientFactory = () => MockClient(
+      (_) async => http.Response(
+        '{"data":[],"meta":{"page":1,"total_pages":1}}',
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
   });
 
   tearDown(() {
+    FeedApi.defaultClientFactory = http.Client.new;
     ApiCheck.clientFactory = http.Client.new;
     ChallengesApi.defaultClientFactory = http.Client.new;
   });
@@ -97,6 +106,7 @@ void main() {
         'My Account',
         'Articles & Education',
         'Green Challenges',
+        'Community Feed',
         'Green Donations',
       };
       if (!finished.contains(entry.key)) {

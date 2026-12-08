@@ -104,19 +104,31 @@ All paths are under `/api/v1/challenges/`. Endpoints marked with *Token* require
   ```
 
 ### 2.4 Community Feed
-* **Route:** `GET /api/v1/feeds/posts/`
-* **Response Payload Structure:**
+* **Routes** (under `/api/v1/feed/`): `GET`/`POST posts/`, `DELETE posts/<id>/`,
+  `POST`/`DELETE posts/<id>/like/`, `GET`/`POST posts/<id>/comments/`.
+* **Auth:** the app's session token (`Authorization: Token <token>`). Reading is
+  public; sending the token fills in `liked_by_me` and `is_owner`.
+* **Response Payload Structure** (`GET posts/`):
   ```json
-  [
-    {
-      "id": 1,
-      "author": "steven",
-      "content": "Completed my 5th consecutive day of cycling to university!",
-      "likes_count": 12,
-      "comments_count": 3,
-      "created_at": "2026-11-20T10:00:00Z"
-    }
-  ]
+  {
+    "data": [
+      {
+        "id": "0b7c5a52-3f0e-4d1e-9a53-6d9a3f1c2b10",
+        "content": "Completed my 5th consecutive day of cycling to university!",
+        "image_url": null,
+        "images": [],
+        "author": {"id": "user-id", "name": "Steven"},
+        "challenge": null,
+        "like_count": 12,
+        "comment_count": 3,
+        "liked_by_me": false,
+        "is_owner": false,
+        "created_at": "2026-11-20T10:00:00+07:00",
+        "updated_at": "2026-11-20T10:00:00+07:00"
+      }
+    ],
+    "meta": {"page": 1, "per_page": 10, "total_items": 1, "total_pages": 1}
+  }
   ```
 
 ### 2.5 Help Desk & Support

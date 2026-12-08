@@ -44,8 +44,11 @@ class ApiEndpoints {
   static String get challengeWeather => "$_v1/challenges/weather/";
   static String get donations => "$_v1/donations/";
   static String get donationCampaigns => "$_v1/donations/campaigns/";
-  static String get feeds => "$_v1/feeds/";
-  static String get feedPosts => "$_v1/feeds/posts/";
+  static String get feeds => "$_v1/feed/";
+  static String get feedPosts => "${feeds}posts/";
+  static String feedPost(String id) => "$feedPosts${Uri.encodeComponent(id)}/";
+  static String feedPostLike(String id) => "${feedPost(id)}like/";
+  static String feedPostComments(String id) => "${feedPost(id)}comments/";
   static String get helpdesk => "$_v1/helpdesk/";
   static String get helpdeskTickets => "$_v1/helpdesk/tickets/";
 
