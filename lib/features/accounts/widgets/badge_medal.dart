@@ -6,22 +6,32 @@ import 'profile_icons.dart';
 
 /// A round medal in the badge's tone; grey while it is still locked.
 class BadgeMedal extends StatelessWidget {
-  final BadgeInfo badge;
+  final String icon;
+  final String tone;
   final double size;
   final bool locked;
 
-  const BadgeMedal({
+  BadgeMedal({
     super.key,
-    required this.badge,
+    required BadgeInfo badge,
     this.size = 52,
     this.locked = false,
-  });
+  }) : icon = badge.icon,
+       tone = badge.tone;
+
+  /// From an icon name and tone alone, as the admin pages have them.
+  const BadgeMedal.of({
+    super.key,
+    required this.icon,
+    required this.tone,
+    this.size = 52,
+  }) : locked = false;
 
   @override
   Widget build(BuildContext context) {
     final (Color background, Color foreground) = locked
         ? (AppColors.neutral400, AppColors.neutral800)
-        : switch (badge.tone) {
+        : switch (tone) {
             'secondary' => (AppColors.secondary500, AppColors.neutral50),
             'tertiary' => (AppColors.tertiary300, AppColors.tertiary900),
             'gold' => (AppColors.orange, AppColors.secondary900),
@@ -36,11 +46,7 @@ class BadgeMedal extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: AppColors.neutral50, width: 3),
       ),
-      child: Icon(
-        profileIcon(badge.icon),
-        size: size * 0.46,
-        color: foreground,
-      ),
+      child: Icon(profileIcon(icon), size: size * 0.46, color: foreground),
     );
   }
 }

@@ -9,11 +9,15 @@ class AppQuickAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
+  /// A count on the icon; nothing is shown for zero.
+  final int badge;
+
   const AppQuickAction({
     super.key,
     required this.icon,
     required this.label,
     required this.onTap,
+    this.badge = 0,
   });
 
   @override
@@ -31,14 +35,23 @@ class AppQuickAction extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary200,
-                      shape: BoxShape.circle,
+                  Badge.count(
+                    count: badge,
+                    isLabelVisible: badge > 0,
+                    backgroundColor: AppColors.tertiary700,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary200,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 22,
+                        color: AppColors.secondary700,
+                      ),
                     ),
-                    child: Icon(icon, size: 22, color: AppColors.secondary700),
                   ),
                   const SizedBox(height: 6),
                   Text(
