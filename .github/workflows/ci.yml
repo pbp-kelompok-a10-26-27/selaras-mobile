@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ main ]
 
+env:
+  # Pinned so CI matches the version the app is developed and tested with.
+  # A newer stable release can add lints that fail `flutter analyze`.
+  FLUTTER_VERSION: '3.47.9'
+
 jobs:
   analyze_and_test:
     runs-on: ubuntu-latest
@@ -17,6 +22,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: 'stable'
           cache: true
 

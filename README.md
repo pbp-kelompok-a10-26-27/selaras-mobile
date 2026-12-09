@@ -198,6 +198,9 @@ flowchart LR
 | [`cd.yml`](.github/workflows/cd.yml) | pull request to `main` | same gates, then builds the release APK and attaches it to the run (14 days) so reviewers can install it |
 | [`cd.yml`](.github/workflows/cd.yml) | merge / push to `main`, or manual | same gates, builds the APK with `--build-name` from `pubspec.yaml` and `--build-number` = run number, then publishes a **GitHub Release** `build-N` |
 
+Both workflows pin Flutter to **3.47.9** (`FLUTTER_VERSION` at the top of each file), because a newer
+stable release can add lints that fail `flutter analyze`. Bump both together when upgrading.
+
 Installing the newest build: open the
 [latest release](https://github.com/pbp-kelompok-a10-26-27/selaras-mobile/releases/latest) or use the
 stable link `…/releases/latest/download/selaras-mobile.apk`, then allow "install unknown apps" on
