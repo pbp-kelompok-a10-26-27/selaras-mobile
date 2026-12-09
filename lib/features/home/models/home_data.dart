@@ -126,6 +126,84 @@ class HomeGoal {
       daysLeft = json['days_left'] as int;
 }
 
+class TrendingFeed {
+  final String id;
+  final String excerpt;
+  final String authorName;
+
+  /// Empty when the server does not send them.
+  final String authorUsername;
+  final String authorAvatarUrl;
+  final int likeCount;
+  final int commentCount;
+
+  TrendingFeed.fromJson(Json json)
+    : id = json['id'] as String,
+      excerpt = json['excerpt'] as String,
+      authorName = (json['author'] as Json)['name'] as String,
+      authorUsername = (json['author'] as Json)['username'] as String? ?? '',
+      authorAvatarUrl = (json['author'] as Json)['avatar_url'] as String? ?? '',
+      likeCount = json['like_count'] as int,
+      commentCount = json['comment_count'] as int;
+}
+
+class TrendingArticle {
+  final String slug;
+  final String title;
+  final String category;
+  final int reads;
+
+  TrendingArticle.fromJson(Json json)
+    : slug = json['slug'] as String,
+      title = json['title'] as String,
+      category = json['category'] as String,
+      reads = json['reads'] as int;
+}
+
+class TrendingChallenge {
+  final String slug;
+  final String title;
+  final int participants;
+  final int daysLeft;
+
+  TrendingChallenge.fromJson(Json json)
+    : slug = json['slug'] as String,
+      title = json['title'] as String,
+      participants = json['participants'] as int,
+      daysLeft = json['days_left'] as int;
+}
+
+/// What is popular right now. Missing from older servers, which then simply
+/// have nothing trending.
+class HomeTrending {
+  final List<TrendingFeed> feeds;
+  final List<TrendingArticle> articles;
+  final List<TrendingChallenge> challenges;
+  final List<HomeCampaign> campaigns;
+
+  const HomeTrending.empty()
+    : feeds = const [],
+      articles = const [],
+      challenges = const [],
+      campaigns = const [];
+
+  HomeTrending.fromJson(Json json)
+    : feeds = _list(json['feeds'], TrendingFeed.fromJson),
+      articles = _list(json['articles'], TrendingArticle.fromJson),
+      challenges = _list(json['challenges'], TrendingChallenge.fromJson),
+      campaigns = _list(json['campaigns'], HomeCampaign.fromJson);
+
+  /// Whether there is anything besides feeds, which are shown on their own.
+  bool get hasTabs =>
+      articles.isNotEmpty || challenges.isNotEmpty || campaigns.isNotEmpty;
+
+  bool get isEmpty =>
+      feeds.isEmpty &&
+      articles.isEmpty &&
+      challenges.isEmpty &&
+      campaigns.isEmpty;
+}
+
 class HomeData {
   final HomeProfile? profile;
   final int openTickets;
@@ -135,6 +213,10 @@ class HomeData {
   final List<HomeArticle> articles;
   final List<HomeCampaign> campaigns;
   final List<HomeGoal> goals;
+  final HomeTrending trending;
+
+  /// Whether [articles] were picked for the user's age and interests.
+  final bool personalized;
 
   HomeData.fromJson(Json json)
     : profile = json['profile'] == null
@@ -147,5 +229,9 @@ class HomeData {
       recentReads = _list(json['recent_reads'], HomeArticle.fromJson),
       articles = _list(json['articles'], HomeArticle.fromJson),
       campaigns = _list(json['campaigns'], HomeCampaign.fromJson),
-      goals = _list(json['goals'], HomeGoal.fromJson);
+      goals = _list(json['goals'], HomeGoal.fromJson),
+      trending = json['trending'] == null
+          ? const HomeTrending.empty()
+          : HomeTrending.fromJson(json['trending'] as Json),
+      personalized = json['personalized'] == true;
 }

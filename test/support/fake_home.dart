@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:http/http.dart' as http;
+
 import 'fake_backend.dart';
 
 Map<String, dynamic> _article(String title, {String? readAt}) => {
@@ -8,6 +12,47 @@ Map<String, dynamic> _article(String title, {String? readAt}) => {
   'image_url': null,
   'reading_minutes': 3,
   'read_at': readAt,
+};
+
+/// What is popular right now, as `/dashboard/trending/` sends it.
+Map<String, dynamic> sampleTrending() => {
+  'feeds': [
+    {
+      'id': 'p1',
+      'excerpt': 'Seminggu naik sepeda ke kampus',
+      'author': {'name': 'Ayu', 'username': 'ayu', 'avatar_url': ''},
+      'like_count': 17,
+      'comment_count': 4,
+      'image_url': null,
+    },
+  ],
+  'articles': [
+    {
+      'slug': 'kompos-untuk-pemula',
+      'title': 'Kompos untuk pemula',
+      'category': 'Kompos',
+      'reads': 30,
+    },
+  ],
+  'challenges': [
+    {
+      'slug': 'jalan-kaki-seminggu',
+      'title': 'Jalan kaki seminggu',
+      'participants': 25,
+      'days_left': 3,
+    },
+  ],
+  'campaigns': [
+    {
+      'slug': 'mangrove',
+      'title': 'Tanam seribu mangrove',
+      'image_url': null,
+      'target_amount': '2000000.00',
+      'collected': '900000.00',
+      'percent': 45,
+      'ends_at': null,
+    },
+  ],
 };
 
 /// What a signed-in member's home looks like.
@@ -68,6 +113,8 @@ Map<String, dynamic> sampleHome() => {
       'ends_at': null,
     },
   ],
+  'personalized': false,
+  'trending': sampleTrending(),
   'goals': [
     {
       'id': 1,
@@ -99,6 +146,13 @@ Map<String, dynamic> emptyHome({bool guest = false}) => {
   'articles': <Object>[],
   'campaigns': <Object>[],
   'goals': <Object>[],
+  'personalized': false,
+  'trending': {
+    'feeds': <Object>[],
+    'articles': <Object>[],
+    'challenges': <Object>[],
+    'campaigns': <Object>[],
+  },
 };
 
 /// A stand-in for `/api/v1/dashboard/home/`, added to [FakeBackend].
@@ -107,9 +161,52 @@ class FakeHome {
   Map<String, dynamic> data = sampleHome();
   bool broken = false;
 
+  /// What the title search was asked, in order.
+  final List<String> searches = [];
+
+  /// Answers a search only once its completer is done, to test slow replies.
+  final Map<String, Completer<void>> holdSearch = {};
+  bool searchBroken = false;
+
+  static const _articles = [
+    {
+      'slug': 'kompos-untuk-pemula',
+      'title': 'Kompos untuk pemula',
+      'category': 'Kompos',
+    },
+    {'slug': 'hemat-air-mandi', 'title': 'Hemat air mandi', 'category': 'Air'},
+  ];
+  static const _challenges = [
+    {
+      'slug': 'tanpa-plastik',
+      'title': 'Seminggu tanpa plastik',
+      'days_left': 3,
+    },
+  ];
+
+  Future<http.Response> _search(http.Request request) async {
+    final query = request.url.queryParameters['q'] ?? '';
+    searches.add(query);
+    final hold = holdSearch[query];
+    if (hold != null) await hold.future;
+    if (searchBroken) {
+      return jsonResponse({'detail': 'Pencarian lagi sibuk.'}, 500);
+    }
+    final q = query.trim().toLowerCase();
+    bool match(Map<String, Object> item) =>
+        q.length >= 2 && (item['title'] as String).toLowerCase().contains(q);
+    return jsonResponse({
+      'articles': _articles.where(match).toList(),
+      'challenges': _challenges.where(match).toList(),
+    });
+  }
+
   FakeHome(this.backend) {
     final previous = backend.override;
     backend.override = (request) {
+      if (request.url.path == '/api/v1/dashboard/search/') {
+        return _search(request);
+      }
       if (request.url.path != '/api/v1/dashboard/home/') {
         return previous?.call(request);
       }

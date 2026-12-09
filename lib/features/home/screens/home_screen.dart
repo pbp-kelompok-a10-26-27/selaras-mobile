@@ -16,7 +16,6 @@ import '../../../core/widgets/app_network_image.dart';
 import '../../../core/widgets/app_quick_action.dart';
 import '../../../core/widgets/app_states.dart';
 import '../../../core/widgets/count_up.dart';
-import '../../../core/widgets/left_drawer.dart';
 import '../../accounts/models/app_user.dart';
 import '../../accounts/state/auth_controller.dart';
 import '../../accounts/state/auth_scope.dart';
@@ -27,6 +26,17 @@ import '../models/home_data.dart';
 import '../state/home_controller.dart';
 import '../utils/greeting.dart';
 import '../widgets/home_cards.dart';
+import '../../articles/data/article_api.dart';
+import '../../articles/screens/article_detail_screen.dart';
+import '../../articles/state/reader_progress.dart';
+import '../../challenges/screens/challenge_detail_screen.dart';
+import '../../donations/data/donations_api.dart';
+import '../../donations/screens/campaign_detail_screen.dart';
+import '../../../core/widgets/home_icons.dart';
+import 'search_screen.dart';
+import '../navigation/open_target.dart';
+import '../widgets/trending_section.dart';
+import '../widgets/popular_feeds.dart';
 
 /// The user dashboard: shortcuts to every feature and what the user was doing.
 class HomeScreen extends StatefulWidget {
@@ -82,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
     required String title,
     required String body,
     required String action,
-    required String route,
+    required Widget Function() page,
     String? imageUrl,
   }) async {
     final open = await showAppSheet<bool>(
@@ -121,17 +131,28 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
         ],
       ),
     );
-    if (open == true && mounted) _go(route);
+    if (open != true || !mounted) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => page()),
+    );
   }
 
-  void _article(HomeArticle article) => _preview(
-    kind: article.category,
-    title: article.title,
-    body: article.summary,
-    imageUrl: article.imageUrl,
-    action: 'Buka Artikel',
-    route: AppRoutes.articles,
-  );
+  Future<void> _article(HomeArticle article) async {
+    const api = ArticleApi();
+    // The reader reports "finished" through this; the catalog has its own
+    final progress = ReaderProgress(api, AuthScope.of(context));
+    await _preview(
+      kind: article.category,
+      title: article.title,
+      body: article.summary,
+      imageUrl: article.imageUrl,
+      action: 'Buka Artikel',
+      page: () =>
+          ArticleDetailScreen(slug: article.slug, api: api, progress: progress),
+    );
+    progress.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -140,14 +161,6 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
 
     return Scaffold(
       key: const Key('home-screen'),
-      appBar: AppBar(
-        title: const Text(
-          'SELARAS',
-          style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.1),
-        ),
-        backgroundColor: AppColors.secondary700,
-      ),
-      drawer: const LeftDrawer(),
       bottomNavigationBar: const AppBottomNav(current: AppTab.home),
       body: RefreshIndicator(
         color: AppColors.secondary600,
@@ -165,6 +178,8 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (user != null && !user.personalized)
+                          _personalizeCard(),
                         const AppSectionTitle('Akses cepat'),
                         _shortcuts(user),
                         ..._sections(user, home),
@@ -214,10 +229,18 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
         ),
         _column(
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            // Under the status bar: Beranda has no top bar
+            padding: EdgeInsets.fromLTRB(
+              16,
+              MediaQuery.paddingOf(context).top + 12,
+              16,
+              0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _searchRow(user, data),
+                const SizedBox(height: 16),
                 Text(
                   '${greeting()}, $name!',
                   style: AppFonts.heading.copyWith(
@@ -235,6 +258,87 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  /// The search bar, with the profile picture beside it.
+  Widget _searchRow(AppUser? user, HomeData? data) {
+    final search = Material(
+      color: AppColors.neutral50,
+      borderRadius: BorderRadius.circular(28),
+      elevation: 2,
+      shadowColor: AppColors.secondary900.withValues(alpha: .25),
+      child: InkWell(
+        key: const Key('home-search'),
+        borderRadius: BorderRadius.circular(28),
+        onTap: () => Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/search'),
+            builder: (_) => SearchScreen(
+              trending: _home?.data?.trending ?? const HomeTrending.empty(),
+            ),
+          ),
+        ),
+        child: const SizedBox(
+          height: 52,
+          child: Row(
+            children: [
+              SizedBox(width: 16),
+              Icon(LucideIcons.search, size: 20, color: AppColors.secondary600),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Cari tugas, artikel, atau challenge',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.neutral800),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final profile = Semantics(
+      button: true,
+      label: user == null ? 'Masuk' : 'Akun saya',
+      child: InkWell(
+        key: const Key('home-profile-button'),
+        customBorder: const CircleBorder(),
+        onTap: () => _go(user == null ? AppRoutes.login : AppRoutes.accounts),
+        child: SizedBox.square(
+          dimension: 52,
+          child: Center(
+            child: user == null
+                ? const CircleAvatar(
+                    radius: 24,
+                    backgroundColor: AppColors.neutral50,
+                    child: Icon(
+                      LucideIcons.user,
+                      color: AppColors.secondary700,
+                    ),
+                  )
+                : IgnorePointer(
+                    child: ProfileAvatar(
+                      user: user,
+                      percent: data?.profile?.completion ?? 0,
+                      size: 48,
+                      onDark: true,
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+
+    return Row(
+      children: [
+        Expanded(child: search),
+        const SizedBox(width: 12),
+        profile,
       ],
     );
   }
@@ -300,12 +404,6 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
         children: [
           Row(
             children: [
-              ProfileAvatar(
-                user: user,
-                percent: profile?.completion ?? 0,
-                size: 56,
-              ),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -380,21 +478,21 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   );
 
   Widget _shortcuts(AppUser? user) {
-    final items = <(IconData, String, VoidCallback)>[
-      (LucideIcons.bookOpen, 'Artikel', () => _go(AppRoutes.articles)),
-      (LucideIcons.trophy, 'Challenge', () => _go(AppRoutes.challenges)),
-      (LucideIcons.messagesSquare, 'Feed', () => _go(AppRoutes.feed)),
-      (LucideIcons.handHeart, 'Donasi', () => _go(AppRoutes.donations)),
-      (LucideIcons.lifeBuoy, 'Bantuan', () => _go(AppRoutes.helpdesk)),
+    final items = <(HomeIcon, String, VoidCallback)>[
+      (HomeIcon.articles, 'Artikel', () => _go(AppRoutes.articles)),
+      (HomeIcon.challenges, 'Challenge', () => _go(AppRoutes.challenges)),
+      (HomeIcon.feed, 'Feed', () => _go(AppRoutes.feed)),
+      (HomeIcon.donations, 'Donasi', () => _go(AppRoutes.donations)),
+      (HomeIcon.help, 'Bantuan', () => _go(AppRoutes.helpdesk)),
       (
-        LucideIcons.ticketPlus,
+        HomeIcon.newTicket,
         'Buat tiket',
         () => _goSignedIn(AppRoutes.createTicket),
       ),
-      (LucideIcons.award, 'Lencana', () => _goSignedIn(AppRoutes.badges)),
-      (LucideIcons.circleUserRound, 'Akun', () => _go(AppRoutes.accounts)),
+      (HomeIcon.badges, 'Lencana', () => _goSignedIn(AppRoutes.badges)),
+      (HomeIcon.account, 'Akun', () => _go(AppRoutes.accounts)),
       if (user?.isAdmin ?? false)
-        (LucideIcons.shieldCheck, 'Admin', () => _go(AppRoutes.dashboard)),
+        (HomeIcon.admin, 'Admin', () => _go(AppRoutes.dashboard)),
     ];
 
     return AppCard(
@@ -414,7 +512,11 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
               for (final (icon, label, onTap) in items)
                 SizedBox(
                   width: constraints.maxWidth / columns,
-                  child: AppQuickAction(icon: icon, label: label, onTap: onTap),
+                  child: AppQuickAction(
+                    illustration: icon,
+                    label: label,
+                    onTap: onTap,
+                  ),
                 ),
             ],
           );
@@ -446,6 +548,14 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
     final signedIn = user != null;
     return [
       if (signedIn) ..._todo(data),
+      PopularFeeds(feeds: data.trending.feeds, onOpen: () => openFeed(context)),
+      if (data.trending.hasTabs)
+        TrendingSection(
+          trending: data.trending,
+          onArticle: (slug) => openArticle(context, slug),
+          onChallenge: (slug) => openChallenge(context, slug),
+          onCampaign: (slug) => openCampaign(context, slug),
+        ),
       if (signedIn) ...[
         AppSectionTitle(
           'Challenge yang kamu ikuti',
@@ -468,11 +578,9 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                   onTap: () => _preview(
                     kind: 'Challenge',
                     title: item.title,
-                    body:
-                        'Progresmu ${item.percent}%. Lanjutin di halaman '
-                        'Challenge.',
+                    body: 'Progresmu ${item.percent}%. Lanjutin, yuk!',
                     action: 'Buka Challenge',
-                    route: AppRoutes.challenges,
+                    page: () => ChallengeDetailScreen(slug: item.slug),
                   ),
                 ),
             ],
@@ -496,7 +604,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
       ],
       if (data.articles.isNotEmpty) ...[
         AppSectionTitle(
-          'Bacaan buat kamu',
+          data.personalized ? 'Dipilihin buat kamu' : 'Bacaan buat kamu',
           actionLabel: 'Semua',
           onAction: () => _go(AppRoutes.articles),
         ),
@@ -526,7 +634,10 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                   body: 'Udah terkumpul ${item.percent}% dari targetnya.',
                   imageUrl: item.imageUrl,
                   action: 'Buka Donasi',
-                  route: AppRoutes.donations,
+                  page: () => CampaignDetailScreen(
+                    slug: item.slug,
+                    api: const DonationsApi(),
+                  ),
                 ),
               ),
           ],
@@ -542,6 +653,42 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
       ],
     ];
   }
+
+  /// Asks a member who skipped it to answer the personalisation questions.
+  Widget _personalizeCard() => Padding(
+    padding: const EdgeInsets.only(top: 16),
+    child: AppCard(
+      onTap: () => _go(AppRoutes.personalization),
+      gradient: const LinearGradient(
+        colors: [AppColors.primary200, AppColors.neutral50],
+      ),
+      child: const Row(
+        children: [
+          Icon(LucideIcons.sparkles, color: AppColors.secondary600),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Bikin Berandamu makin pas',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.secondary900,
+                  ),
+                ),
+                Text(
+                  'Jawab beberapa pertanyaan singkat, nggak sampai semenit.',
+                  style: TextStyle(fontSize: 12, color: AppColors.neutral900),
+                ),
+              ],
+            ),
+          ),
+          Icon(LucideIcons.chevronRight, color: AppColors.neutral800),
+        ],
+      ),
+    ),
+  );
 
   /// What is waiting for the user right now; nothing when all is done.
   List<Widget> _todo(HomeData data) {
