@@ -9,6 +9,7 @@ import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/motion.dart';
 import '../models/ticket.dart';
 import '../../../core/utils/relative_time.dart';
+import '../../../core/widgets/user_avatar.dart';
 
 /// One message of the conversation. Swipe it to the right, hold it or use the
 /// arrow button to quote it.
@@ -101,17 +102,36 @@ class _MessageBubbleState extends State<MessageBubble> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!own)
-            Text(
-              message.isAdmin
-                  ? '${message.authorName} · Tim SELARAS'
-                  : message.authorName,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.secondary600,
+          // Wraps instead of overflowing on a narrow screen or big text
+          Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                message.authorName,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: own ? AppColors.neutral50 : AppColors.secondary900,
+                ),
               ),
-            ),
+              if (message.authorUsername.isNotEmpty)
+                Text(
+                  '@${message.authorUsername}',
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+              if (message.isAdmin)
+                Text(
+                  '· Tim SELARAS',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: own ? AppColors.primary200 : AppColors.secondary600,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 2),
           if (message.replyTo != null) _quote(message.replyTo!, muted),
           Text(message.text, style: TextStyle(height: 1.45, color: text)),
           const SizedBox(height: 2),
@@ -121,6 +141,15 @@ class _MessageBubbleState extends State<MessageBubble> {
             style: TextStyle(fontSize: 11, color: muted),
           ),
         ],
+      ),
+    );
+
+    final avatar = Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: UserAvatar(
+        name: message.authorName,
+        imageUrl: message.authorAvatarUrl,
+        size: 32,
       ),
     );
 
@@ -162,7 +191,9 @@ class _MessageBubbleState extends State<MessageBubble> {
               mainAxisAlignment: own
                   ? MainAxisAlignment.end
                   : MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (!own) ...[avatar, const SizedBox(width: 8)],
                 if (own && canReply) replyButton,
                 Flexible(
                   child: ConstrainedBox(
@@ -171,6 +202,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                   ),
                 ),
                 if (!own && canReply) replyButton,
+                if (own) ...[const SizedBox(width: 8), avatar],
               ],
             ),
           ),

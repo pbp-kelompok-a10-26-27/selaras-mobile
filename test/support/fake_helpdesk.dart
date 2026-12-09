@@ -51,6 +51,8 @@ Map<String, dynamic> fakeMessage(
   'id': id,
   'author': {
     'name': own ? 'steven' : 'Rani Admin',
+    'username': own ? 'steven' : 'rani',
+    'avatar_url': '',
     'role': admin ? 'Admin' : 'Pengguna',
   },
   'is_admin_response': admin,

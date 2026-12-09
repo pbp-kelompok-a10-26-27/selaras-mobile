@@ -84,6 +84,9 @@ class TicketQuery {
 DateTime _time(Object? value) =>
     DateTime.tryParse(value as String? ?? '')?.toLocal() ?? DateTime(1970);
 
+String _personText(Object? person, String key) =>
+    person is Map<String, dynamic> ? person[key] as String? ?? '' : '';
+
 String? _name(Object? person) =>
     person == null ? null : (person as Map<String, dynamic>)['name'] as String;
 
@@ -209,6 +212,10 @@ class QuotedMessage {
 class TicketMessage {
   final int id;
   final String authorName;
+
+  /// Empty when the server does not send them.
+  final String authorUsername;
+  final String authorAvatarUrl;
   final bool isAdmin;
   final bool isOwn;
   final String text;
@@ -218,6 +225,8 @@ class TicketMessage {
   const TicketMessage({
     required this.id,
     required this.authorName,
+    this.authorUsername = '',
+    this.authorAvatarUrl = '',
     required this.isAdmin,
     required this.isOwn,
     required this.text,
@@ -228,6 +237,8 @@ class TicketMessage {
   factory TicketMessage.fromJson(Map<String, dynamic> json) => TicketMessage(
     id: json['id'] as int,
     authorName: _name(json['author']) ?? 'Pengguna terhapus',
+    authorUsername: _personText(json['author'], 'username'),
+    authorAvatarUrl: _personText(json['author'], 'avatar_url'),
     isAdmin: json['is_admin_response'] as bool,
     isOwn: json['is_own'] as bool,
     text: json['message'] as String,
