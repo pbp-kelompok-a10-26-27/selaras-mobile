@@ -1,15 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:selaras_mobile/main.dart';
+
+import 'support/fake_backend.dart';
 
 void main() {
-  testWidgets('SelarasApp smoke test and baseline render', (
-    WidgetTester tester,
-  ) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const SelarasApp());
+  testWidgets('SelarasApp smoke test and baseline render', (tester) async {
+    // A first launch opens on sign in
+    await pumpApp(tester);
 
     // Verify that the title SELARAS is present.
     expect(find.text('SELARAS'), findsWidgets);
-    expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
+    expect(find.text('Selamat datang lagi!'), findsOneWidget);
   });
 }

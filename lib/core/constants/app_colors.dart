@@ -32,6 +32,40 @@ class AppColors {
   static const Color tertiary500 = Color(0xFFC29EA6);
   static const Color tertiary700 = Color(0xFF92767C);
 
+  static const Color tertiary50 = Color(0xFFFEF9FA);
+  static const Color tertiary100 = Color(0xFFFDF6F8);
+  static const Color tertiary200 = Color(0xFFFBEDF0);
+  static const Color tertiary400 = Color(0xFFDBB1BA);
+  static const Color tertiary600 = Color(0xFFB6949B);
+  static const Color tertiary800 = Color(0xFF6D595D);
+  static const Color tertiary900 = Color(0xFF554548);
+
+  // Warm neutral scale
+  static const Color neutral50 = Color(0xFFFFFFFE);
+  static const Color neutral300 = Color(0xFFFFFDF8);
+  static const Color neutral400 = Color(0xFFE6E4DF);
+  static const Color neutral500 = Color(0xFFCCCAC6);
+  static const Color neutral700 = Color(0xFF999895);
+  static const Color neutral800 = Color(0xFF737270);
+  static const Color neutral900 = Color(0xFF595957);
+
+  // Accent used by the password strength meter and warnings
+  static const Color orange = Color(0xFFFFA756);
+
+  // Warning, for things that are coming up or need attention
+  static const Color warningSurface = Color(0xFFFFF7ED);
+  static const Color warningBorder = Color(0xFFFDBA74);
+  static const Color warningText = Color(0xFF9A3412);
+
+  // Gold badges
+  static const Color goldSurface = Color(0xFFFEF3C7);
+  static const Color gold = Color(0xFFF59E0B);
+  static const Color goldText = Color(0xFF92400E);
+
+  // Water-themed article covers
+  static const Color waterSurface = Color(0xFFEEF7FB);
+  static const Color water = Color(0xFFCEE5F2);
+
   // Neutrals & Surfaces
   static const Color neutralBackground = Color(0xFFFFFFFE);
   static const Color neutralSurface = Color(0xFFF7F9F0);

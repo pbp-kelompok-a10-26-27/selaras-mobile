@@ -14,23 +14,28 @@ To promote autonomy among team members, business logic and UI are organized by *
 lib/
 ├── core/                  # Domain-agnostic infrastructure
 │   ├── constants/         # App constants, URLs, and Color tokens
+│   ├── navigation/        # Route names, route observer, top-level switching
+│   ├── utils/             # Shared date, money and time formats
 │   ├── theme/             # Material 3 Theme setup
-│   └── widgets/           # Global reusable widgets (LeftDrawer, InfoCard)
+│   └── widgets/           # Global reusable widgets (AppCard, AppButton)
 │
 └── features/              # Business domain modules
-    ├── home/              # Dashboard and home navigation
+    ├── accounts/          # Sign-in, profile and badges (Steven)
+    ├── home/              # User dashboard (Beranda)
+    ├── dashboard/         # Admin dashboard (Steven)
     ├── articles/          # Articles & Education domain (Callista)
     ├── challenges/        # Challenges & Weather domain (Fayyad)
     ├── feed/              # Community Feed domain (Joel)
     ├── donations/         # Green Donations domain (Neisha)
-    └── helpdesk/          # Accounts & Help Desk domain (Steven)
+    ├── notifications/     # Notification inbox (Steven)
+    └── helpdesk/          # Help Desk domain (Steven)
 ```
 
 ---
 
 ## 2. Navigation & Routing Principles
-1. **Global Module Navigation:** Coordinated via `LeftDrawer`, enabling users to traverse any top-level module effortlessly.
-2. **Dashboard Cards:** The interactive `ItemCard`s on `MenuScreen` provide direct deep-link navigation into each module's home screen.
+1. **Global Module Navigation:** Bottom navigation bar for top-level tabs, plus Beranda search (`features/home/search`) and quick-access icons to jump to any module.
+2. **User Dashboard:** The quick access grid on `HomeScreen` opens each module's page; its cards open the article, challenge or campaign itself.
 3. **Screen Stacking:** Standard `Navigator.push` with `MaterialPageRoute` is used to maintain native back-button navigation semantics.
 
 ---
@@ -39,3 +44,4 @@ lib/
 1. **Linter Enforcement:** Configured with `package:flutter_lints/flutter.yaml`.
 2. **Static Code Analysis:** Every pull request must pass `flutter analyze` with 0 issues.
 3. **Widget Testing:** Baseline and component regression tests reside in `test/`.
+4. **Offline tests:** API classes take an injectable HTTP client so tests never reach a server.

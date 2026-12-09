@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#C3AEFF"/>
+      <stop offset="1" stop-color="#6747D1"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.3" cy="0.15" r="0.9">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE98A"/>
+      <stop offset="1" stop-color="#F2A71B"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4ECE0"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="19" fill="url(#bg)"/>
+  <rect x="1" y="1" width="62" height="62" rx="19" fill="url(#glow)"/>
+  <path d="M1 22C1 10 10 1 20 1H44C54 1 63 10 63 22C44 29 20 29 1 22Z" fill="#FFFFFF" opacity="0.16"/>
+  <ellipse cx="32" cy="55" rx="17" ry="3" fill="#000000" opacity="0.16"/>
+
+  <path d="M21 10H31L37 31H27Z" fill="#F4685F"/>
+  <path d="M43 10H33L27 31H37Z" fill="#CF4137"/>
+  <circle cx="32" cy="40" r="14" fill="#B96F08" transform="translate(0 2)"/>
+  <circle cx="32" cy="40" r="14" fill="url(#gold)"/>
+  <circle cx="32" cy="40" r="10" fill="none" stroke="#FFE98A" stroke-width="2"/>
+  <path d="M32 31L34.4 36L40 36.7L35.9 40.5L37 46L32 43.3L27 46L28.1 40.5L24 36.7L29.6 36Z" fill="#FFF8D6" transform="translate(0 0.5)"/>
+  <path d="M23 34C22 37 22.5 40 24 43" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.7"/>
+
+</svg>
