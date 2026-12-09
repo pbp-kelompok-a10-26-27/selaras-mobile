@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -17,7 +18,40 @@ const AppUser steven = AppUser(
   displayName: 'Steven',
 );
 
-Map<String, dynamic> _userJson(String username) => {
+/// The choices the personalisation steps offer.
+Map<String, dynamic> fakePersonalizationOptions() => {
+  'genders': [
+    {'value': 'female', 'label': 'Perempuan'},
+    {'value': 'male', 'label': 'Laki-laki'},
+    {'value': 'private', 'label': 'Pilih tidak menyebutkan'},
+  ],
+  'age_groups': [
+    {'value': 'under_18', 'label': 'Di bawah 18'},
+    {'value': '18_24', 'label': '18–24'},
+    {'value': '25_34', 'label': '25–34'},
+    {'value': '35_plus', 'label': '35 ke atas'},
+  ],
+  'professions': [
+    {'value': 'school', 'label': 'Pelajar'},
+    {'value': 'college', 'label': 'Mahasiswa'},
+    {'value': 'employee', 'label': 'Karyawan'},
+    {'value': 'entrepreneur', 'label': 'Wirausaha'},
+    {'value': 'homemaker', 'label': 'Ibu/Bapak rumah tangga'},
+    {'value': 'other', 'label': 'Lainnya'},
+  ],
+  'interests': [
+    {'slug': 'daur-ulang', 'name': 'Daur Ulang'},
+    {'slug': 'hemat-energi', 'name': 'Hemat Energi'},
+    {'slug': 'berkebun', 'name': 'Berkebun'},
+    {'slug': 'makanan-berkelanjutan', 'name': 'Makanan Berkelanjutan'},
+    {'slug': 'penghijauan', 'name': 'Penghijauan'},
+  ],
+};
+
+Map<String, dynamic> _userJson(
+  String username, [
+  Map<String, dynamic> extra = const {},
+]) => {
   'id': 'u-1',
   'username': username,
   'email': '$username@example.com',
@@ -28,6 +62,12 @@ Map<String, dynamic> _userJson(String username) => {
   'avatar_url': '',
   'role': 'user',
   'date_joined': '2026-11-01T10:00:00+07:00',
+  'gender': '',
+  'age_group': '',
+  'profession': '',
+  'interests': <String>[],
+  'personalized': false,
+  ...extra,
 };
 
 http.Response jsonResponse(Object body, [int code = 200]) => http.Response(
@@ -40,10 +80,13 @@ http.Response jsonResponse(Object body, [int code = 200]) => http.Response(
 /// first, to script failures.
 class FakeBackend {
   final List<http.Request> requests = [];
-  http.Response? Function(http.Request request)? override;
+  FutureOr<http.Response?> Function(http.Request request)? override;
   bool offline = false;
   String password = 'rahasia-hijau-1';
   String token = 'token-1';
+
+  /// What the account has saved besides its username: name, personalisation.
+  final Map<String, dynamic> profile = {};
 
   AuthApi get api => AuthApi(clientFactory: () => MockClient(_handle));
 
@@ -58,7 +101,7 @@ class FakeBackend {
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
     if (offline) throw http.ClientException('connection refused');
-    final scripted = override?.call(request);
+    final scripted = await override?.call(request);
     if (scripted != null) return scripted;
 
     final path = request.url.path.replaceFirst('/api/v1/accounts/', '');
@@ -82,12 +125,26 @@ class FakeBackend {
       case 'register/':
         return jsonResponse({
           'token': token,
-          'user': _userJson(body['username'] as String),
+          'user': _userJson(body['username'] as String, profile),
         }, 201);
       case 'logout/':
         return authorized ? http.Response('', 204) : denied;
       case 'me/':
-        return authorized ? jsonResponse(_userJson('steven')) : denied;
+        if (!authorized) return denied;
+        if (request.method == 'PATCH') {
+          for (final key in ['first_name', 'last_name', 'bio']) {
+            if (body.containsKey(key)) profile[key] = body[key];
+          }
+          final first = body['first_name'] as String? ?? '';
+          if (first.isNotEmpty) profile['display_name'] = first;
+        }
+        return jsonResponse(_userJson('steven', profile));
+      case 'personalization/options/':
+        return jsonResponse(fakePersonalizationOptions());
+      case 'me/personalization/':
+        if (!authorized) return denied;
+        profile.addAll({...body, 'personalized': true});
+        return jsonResponse(_userJson('steven', profile));
       case 'password/change/':
         if (!authorized) return denied;
         if (body['old_password'] != password) {

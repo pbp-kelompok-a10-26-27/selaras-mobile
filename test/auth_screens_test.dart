@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:selaras_mobile/core/network/api_check.dart';
 import 'package:selaras_mobile/core/widgets/app_button.dart';
 import 'package:selaras_mobile/features/accounts/data/session_store.dart';
 import 'package:selaras_mobile/features/accounts/state/auth_controller.dart';
@@ -23,9 +20,13 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
 }
 
 Future<void> openAccount(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Open navigation menu'));
-  await tester.pumpAndSettle();
-  await tapAndSettle(tester, find.text('Akun Saya'));
+  await tapAndSettle(
+    tester,
+    find.descendant(
+      of: find.byKey(const Key('shortcuts')),
+      matching: find.text('Akun'),
+    ),
+  );
 }
 
 Future<void> openSettings(WidgetTester tester) =>
@@ -36,10 +37,7 @@ void main() {
 
   setUp(() {
     backend = FakeBackend();
-    ApiCheck.clientFactory = () =>
-        MockClient((_) async => jsonResponse({'detail': 'no token'}, 401));
   });
-  tearDown(() => ApiCheck.clientFactory = http.Client.new);
 
   group('sign in', () {
     testWidgets('is the first page and leads home', (tester) async {
@@ -183,8 +181,26 @@ void main() {
         'password_confirm': 'Hijau-sekali-9',
       });
       expect(auth.isSignedIn, isTrue);
-      expect(find.text(home), findsOneWidget);
+      // A new account is first asked a few things, to fit Beranda to them
+      expect(find.text('Kenalan dulu, yuk'), findsOneWidget);
       expect(find.text('Yeay, akunmu udah jadi!'), findsOneWidget);
+      expect(
+        find.text('Kamu akan ditampilkan seperti ini di SELARAS!'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('leaving the steps leads to Beranda', (tester) async {
+      await pumpApp(tester, backend: backend);
+      await open(tester);
+      await fill(tester);
+      await tapAndSettle(tester, button('Buat akun'));
+
+      await tester.tap(find.byKey(const Key('personal-back')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kenalan dulu, yuk'), findsNothing);
+      expect(find.text(home), findsOneWidget);
     });
 
     testWidgets('puts server errors on their fields', (tester) async {
@@ -329,21 +345,6 @@ void main() {
       expect(backend.paths.last, 'POST logout/');
       expect(find.text('Selamat datang lagi!'), findsOneWidget);
       expect(find.text('Kamu udah keluar'), findsOneWidget);
-    });
-
-    testWidgets('logs out from the drawer', (tester) async {
-      await pumpApp(tester, backend: backend, session: savedSession());
-      await openAccount(tester);
-      await tester.tap(find.byTooltip('Open navigation menu'));
-      await tester.pumpAndSettle();
-      expect(find.text('Hai, steven'), findsOneWidget);
-
-      await tapAndSettle(
-        tester,
-        find.descendant(of: find.byType(Drawer), matching: find.text('Keluar')),
-      );
-      await tapAndSettle(tester, button('Ya, keluar'));
-      expect(find.text('Selamat datang lagi!'), findsOneWidget);
     });
 
     testWidgets('invites a guest to sign in', (tester) async {

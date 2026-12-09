@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -15,6 +17,7 @@ import '../../../core/widgets/motion.dart';
 import '../widgets/password_strength.dart';
 import 'auth_form_mixin.dart';
 import 'login_screen.dart';
+import '../../personalization/screens/personalization_screen.dart';
 
 /// Create a new account (the server always gives it the "user" role).
 class RegisterScreen extends StatefulWidget {
@@ -67,7 +70,16 @@ class _RegisterScreenState extends State<RegisterScreen> with AuthFormMixin {
     if (!ok) return;
 
     TextInput.finishAutofillContext();
-    navigator.popUntil((route) => route.isFirst);
+    // Beranda stays underneath; the steps lead back to it
+    unawaited(
+      navigator.pushAndRemoveUntil<void>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: AppRoutes.personalization),
+          builder: (_) => const PersonalizationScreen(),
+        ),
+        (route) => route.isFirst,
+      ),
+    );
     showToast(
       messenger,
       title: 'Yeay, akunmu udah jadi!',

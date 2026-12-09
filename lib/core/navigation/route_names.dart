@@ -1,5 +1,5 @@
-/// Named routes for every top-level page. Kept free of imports so the drawer
-/// and the screens can all use them without depending on each other.
+/// Named routes for every top-level page. Kept free of imports so the
+/// screens can all use them without depending on each other.
 class AppRoutes {
   static const String home = '/';
   static const String login = '/login';
@@ -7,6 +7,7 @@ class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String changePassword = '/change-password';
   static const String accounts = '/accounts';
+  static const String personalization = '/personalization';
   static const String editProfile = '/accounts/edit';
   static const String badges = '/accounts/badges';
   static const String articles = '/articles';

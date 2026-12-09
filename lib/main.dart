@@ -28,6 +28,7 @@ import 'features/home/screens/home_screen.dart';
 import 'features/notifications/screens/notifications_screen.dart';
 import 'features/notifications/state/unread_controller.dart';
 import 'features/notifications/state/unread_scope.dart';
+import 'features/personalization/screens/personalization_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -103,6 +104,7 @@ class _SelarasAppState extends State<SelarasApp> {
             AppRoutes.forgotPassword: (_) => const ForgotPasswordScreen(),
             AppRoutes.changePassword: (_) => const ChangePasswordScreen(),
             AppRoutes.accounts: (_) => const AccountsScreen(),
+            AppRoutes.personalization: (_) => const PersonalizationScreen(),
             AppRoutes.editProfile: (_) => const EditProfileScreen(),
             AppRoutes.badges: (_) => const BadgesScreen(),
             AppRoutes.articles: (_) => const ArticlesScreen(),
