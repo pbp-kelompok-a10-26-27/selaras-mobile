@@ -1,0 +1,131 @@
+name: Mobile CD
+
+# Every change reaches `main` through a pull request, so this workflow is what
+# turns an approved pull request into an installable APK:
+#   * pull request into main  -> build the APK and attach it to the run (a preview)
+#   * merge / push to main    -> build it again and publish a GitHub Release
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-cd-${{ github.ref }}
+  # A newer push to a pull request replaces its older build; releases never cancel.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The app talks to this backend. Override with the repository variable API_BASE_URL.
+  API_BASE_URL: ${{ vars.API_BASE_URL || 'https://steven-dyanizha-selaras-web.pws.cs.ui.ac.id' }}
+
+jobs:
+  build-apk:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.name }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      # Never ship an APK from a tree that does not pass the same gates as CI
+      - name: Static Analysis
+        run: flutter analyze
+
+      - name: Run Tests
+        run: flutter test
+
+      - name: Read version
+        id: version
+        run: |
+          NAME=$(grep -E '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([0-9.]+).*/\1/')
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No signing secrets set: the APK is signed with the debug key."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release.jks
+          {
+            echo "storeFile=app/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - name: Build APK
+        run: >
+          flutter build apk --release
+          --build-name=${{ steps.version.outputs.name }}
+          --build-number=${{ github.run_number }}
+          --dart-define=API_BASE_URL=${{ env.API_BASE_URL }}
+
+      - name: Name the APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk selaras-mobile.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: selaras-mobile-apk
+          path: selaras-mobile.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: build-apk
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: selaras-mobile-apk
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ github.run_number }}
+          VERSION: ${{ needs.build-apk.outputs.version }}
+        run: >
+          gh release create "$TAG" selaras-mobile.apk
+          --target "$GITHUB_SHA"
+          --title "SELARAS Mobile $VERSION (build ${{ github.run_number }})"
+          --generate-notes
+          --latest
