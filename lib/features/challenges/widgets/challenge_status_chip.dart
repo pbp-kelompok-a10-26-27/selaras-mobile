@@ -25,9 +25,9 @@ class ChallengeStatusChip extends StatelessWidget {
         LucideIcons.flame,
       ),
       ChallengeStatus.upcoming => (
-        const Color(0xFFFFF7ED),
-        const Color(0xFFFDBA74),
-        const Color(0xFF9A3412),
+        AppColors.warningSurface,
+        AppColors.warningBorder,
+        AppColors.warningText,
         LucideIcons.calendarClock,
       ),
       ChallengeStatus.ended => (

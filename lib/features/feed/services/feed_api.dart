@@ -53,16 +53,20 @@ class FeedApi {
   Future<FeedPost> createPost({
     required String content,
     required String token,
-    XFile? image,
+    List<XFile> images = const [],
   }) async {
     final request =
         http.MultipartRequest('POST', Uri.parse(ApiEndpoints.feedPosts))
           ..headers['Authorization'] = 'Token $token'
           ..fields['content'] = content;
-    if (image != null) {
-      final bytes = await image.readAsBytes();
+    // One "images" part per photo, as the server reads them
+    for (final image in images) {
       request.files.add(
-        http.MultipartFile.fromBytes('image', bytes, filename: image.name),
+        http.MultipartFile.fromBytes(
+          'images',
+          await image.readAsBytes(),
+          filename: image.name.isEmpty ? 'foto.jpg' : image.name,
+        ),
       );
     }
     final streamedResponse = await _withNetworkErrors(

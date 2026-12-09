@@ -101,23 +101,39 @@ class AuthController extends ChangeNotifier {
     required String newPassword,
     required String newPasswordConfirm,
   }) async {
-    final token = this.token;
-    if (token == null) {
-      throw const AuthException('Masuk dulu untuk mengganti kata sandi.');
-    }
-    try {
-      await _signIn(
-        await api.changePassword(
+    await _signIn(
+      await authorized(
+        (token) => api.changePassword(
           token,
           oldPassword: oldPassword,
           newPassword: newPassword,
           newPasswordConfirm: newPasswordConfirm,
         ),
-      );
+      ),
+    );
+  }
+
+  /// Runs a request that needs the token. A rejected token signs the user out
+  /// before the error is passed on.
+  Future<T> authorized<T>(Future<T> Function(String token) request) async {
+    final token = this.token;
+    if (token == null) {
+      throw const AuthException('Masuk dulu, ya.', statusCode: 401);
+    }
+    try {
+      return await request(token);
     } on AuthException catch (error) {
-      if (error.isUnauthorized) await expire();
+      if (error.isUnauthorized && this.token == token) await expire();
       rethrow;
     }
+  }
+
+  /// Stores a newer copy of the signed-in user's profile.
+  Future<void> updateUser(AppUser user) async {
+    final token = this.token;
+    // Ignored if the user signed out while the request was running
+    if (token == null || this.user?.id != user.id) return;
+    await _signIn(AuthSession(token: token, user: user));
   }
 
   /// Signs out on this device even when the server cannot be reached.
@@ -138,7 +154,7 @@ class AuthController extends ChangeNotifier {
 
   /// The server no longer accepts the token.
   Future<void> expire() =>
-      _signOut(notice: 'Sesi kamu sudah berakhir. Silakan masuk lagi.');
+      _signOut(notice: 'Sesi kamu udah habis. Masuk lagi, yuk.');
 
   void continueAsGuest() {
     _status = AuthStatus.guest;

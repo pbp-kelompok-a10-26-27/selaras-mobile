@@ -57,7 +57,7 @@ void main() {
       await auth.restore();
       await pumpEventQueue();
       expect(auth.status, AuthStatus.signedOut);
-      expect(auth.notice, contains('berakhir'));
+      expect(auth.notice, contains('udah habis'));
       expect(store.session, isNull);
     });
 

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/widgets/left_drawer.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../accounts/state/auth_scope.dart';
 import '../data/article_api.dart';
@@ -16,6 +15,9 @@ import 'my_articles_screen.dart';
 import 'article_review_screen.dart';
 import 'category_management_screen.dart';
 import '../widgets/article_theme.dart';
+import '../../../core/widgets/app_states.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ArticlesScreen extends StatefulWidget {
   final ArticleApi api;
@@ -213,9 +215,7 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ArticleTheme(builder: _build);
-
-  Widget _build(BuildContext context) {
+  Widget build(BuildContext context) {
     final isAdmin = AuthScope.of(context).user?.isAdmin == true;
     final hasFilters =
         _search.text.isNotEmpty || _category != null || _tag != null;
@@ -223,12 +223,11 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Articles & Education',
+          'Artikel',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
       ),
-      drawer: const LeftDrawer(),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -278,23 +277,27 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
                         ),
                       ),
                       if (_loading)
-                        const SliverToBoxAdapter(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Center(child: CircularProgressIndicator()),
+                        SliverPadding(
+                          padding: EdgeInsets.symmetric(horizontal: gutter),
+                          sliver: const SliverToBoxAdapter(
+                            child: AppListSkeleton(
+                              height: 180,
+                              semanticsLabel: 'Memuat artikel',
+                            ),
                           ),
                         )
                       else if (_articleError case final String error)
                         SliverToBoxAdapter(
-                          child: _CatalogMessage(
+                          child: AppMessageState.error(
                             message: error,
-                            actionLabel: 'Coba lagi',
                             onRetry: _loadArticles,
                           ),
                         )
                       else if (_articles.isEmpty)
                         SliverToBoxAdapter(
-                          child: _CatalogMessage(
+                          child: AppMessageState(
+                            icon: LucideIcons.bookOpen,
+                            title: hasFilters ? 'Nggak ketemu' : 'Masih kosong',
                             message: hasFilters
                                 ? 'Tidak ada artikel yang cocok.'
                                 : 'Belum ada artikel yang tersedia.',
@@ -362,7 +365,7 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
         OutlinedButton(
           style: outline,
           onPressed: _openMyArticles,
-          child: const Text('My Articles'),
+          child: const Text('Artikel Saya'),
         ),
         if (isAdmin) ...[
           OutlinedButton(

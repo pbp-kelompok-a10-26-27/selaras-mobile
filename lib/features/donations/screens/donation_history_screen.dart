@@ -152,7 +152,7 @@ class _HistoryCard extends StatelessWidget {
               ),
             ),
             Text(
-              donationTimestamp(context, donation.createdAt),
+              donationTimestamp(donation.createdAt),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: AppColors.textMuted,
               ),

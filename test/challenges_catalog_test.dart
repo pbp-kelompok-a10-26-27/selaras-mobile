@@ -16,6 +16,9 @@ import 'package:selaras_mobile/features/challenges/state/challenges_controller.d
 
 import 'support/fake_backend.dart';
 
+import 'package:flutter/rendering.dart';
+import 'package:selaras_mobile/core/theme/app_fonts.dart';
+
 http.Response _json(Object body, [int code = 200]) => http.Response(
   jsonEncode(body),
   code,
@@ -284,6 +287,27 @@ void main() {
         expect(historyOpened, isTrue);
       },
     );
+
+    testWidgets('buttons keep the brand font and pill shape', (tester) async {
+      await _pumpCatalog(
+        tester,
+        server: _FakeChallengesServer(),
+        session: savedSession(),
+        size: const Size(320, 1400),
+      );
+
+      final chip = find.byKey(const Key('challenges-history-chip'));
+      final label = tester.renderObject<RenderParagraph>(
+        find.descendant(of: chip, matching: find.byType(RichText)).last,
+      );
+      expect(label.text.style?.fontFamily, AppFonts.sans);
+      final button = tester.widget<Material>(
+        find.descendant(of: chip, matching: find.byType(Material)),
+      );
+      expect(button.shape, isA<StadiumBorder>());
+      // The page heading is never broken in the middle of a word
+      expect(tester.getSize(find.text('Challenge hijau')).height, lessThan(80));
+    });
 
     testWidgets('search filters catalog and reset restores all challenges', (
       tester,

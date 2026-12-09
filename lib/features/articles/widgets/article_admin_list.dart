@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../accounts/state/auth_scope.dart';
 import '../data/article_api.dart';
-import 'article_theme.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../core/widgets/app_states.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 String? articleAdminToken(BuildContext context) {
   final auth = AuthScope.of(context);
@@ -13,27 +17,15 @@ Future<bool> confirmArticleAction(
   BuildContext context,
   String title,
   String message,
-  String action,
-) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(action),
-          ),
-        ],
-      ),
-    ) ??
-    false;
+  String action, {
+  bool danger = false,
+}) => showConfirmSheet(
+  context,
+  title: title,
+  message: message,
+  confirmLabel: action,
+  danger: danger,
+);
 
 class ArticleAdminList<T> extends StatefulWidget {
   final String title;
@@ -107,89 +99,72 @@ class _ArticleAdminListState<T> extends State<ArticleAdminList<T>> {
   }
 
   @override
-  Widget build(BuildContext context) => ArticleTheme(
-    builder: (context) {
-      final items = _items;
-      final action = widget.action;
-      return Scaffold(
-        appBar: AppBar(
-          title: Text(
-            widget.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: _token == null
-                  ? const Padding(
-                      padding: EdgeInsets.all(20),
-                      child: Text('Halaman ini khusus admin.'),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: CustomScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: [
-                          if (action != null)
-                            SliverToBoxAdapter(
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  12,
-                                  16,
-                                  0,
-                                ),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: action(context, _load),
-                                ),
+  Widget build(BuildContext context) {
+    final items = _items;
+    final action = widget.action;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: _token == null
+                ? const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Text('Halaman ini khusus admin.'),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        if (action != null)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: action(context, _load),
                               ),
                             ),
-                          SliverPadding(
-                            padding: const EdgeInsets.all(16),
-                            sliver: switch ((_loading, _error, items)) {
-                              (true, _, _) => const SliverToBoxAdapter(
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              ),
-                              (_, final String error, _) => SliverToBoxAdapter(
-                                child: Column(
-                                  children: [
-                                    Text(error, textAlign: TextAlign.center),
-                                    TextButton(
-                                      onPressed: _load,
-                                      child: const Text('Coba lagi'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              (_, _, final List<T> rows) when rows.isNotEmpty =>
-                                SliverList.separated(
-                                  itemCount: rows.length,
-                                  itemBuilder: (context, index) => widget
-                                      .itemBuilder(context, rows[index], _load),
-                                  separatorBuilder: (_, _) =>
-                                      const SizedBox(height: 12),
-                                ),
-                              _ => SliverToBoxAdapter(
-                                child: Text(
-                                  widget.emptyMessage,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            },
                           ),
-                        ],
-                      ),
+                        SliverPadding(
+                          padding: const EdgeInsets.all(16),
+                          sliver: switch ((_loading, _error, items)) {
+                            (true, _, _) => const SliverToBoxAdapter(
+                              child: AppListSkeleton(),
+                            ),
+                            (_, final String error, _) => SliverToBoxAdapter(
+                              child: AppMessageState.error(
+                                message: error,
+                                onRetry: _load,
+                              ),
+                            ),
+                            (_, _, final List<T> rows) when rows.isNotEmpty =>
+                              SliverList.separated(
+                                itemCount: rows.length,
+                                itemBuilder: (context, index) => widget
+                                    .itemBuilder(context, rows[index], _load),
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 12),
+                              ),
+                            _ => SliverToBoxAdapter(
+                              child: AppMessageState(
+                                icon: LucideIcons.inbox,
+                                title: 'Belum ada apa-apa',
+                                message: widget.emptyMessage,
+                              ),
+                            ),
+                          },
+                        ),
+                      ],
                     ),
-            ),
+                  ),
           ),
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 }

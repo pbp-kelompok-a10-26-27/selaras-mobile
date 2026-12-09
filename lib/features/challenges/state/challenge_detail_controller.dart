@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/challenges_api.dart';
@@ -149,6 +151,13 @@ class ChallengeDetailController extends ChangeNotifier {
       _isSubmittingCheckIn = false;
       _notify();
     }
+  }
+
+  /// A checklist step changed: the challenge may now be complete and a badge
+  /// earned, so reload quietly and tell whoever shows the list of challenges.
+  void noteTodoChanged() {
+    _markMutated();
+    unawaited(load(silent: true));
   }
 
   String _requireToken() {

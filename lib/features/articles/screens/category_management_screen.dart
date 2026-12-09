@@ -44,6 +44,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
           'Hapus kategori?',
           'Kategori “${item.name}” akan dihapus.',
           'Hapus',
+          danger: true,
         );
         if (!confirmed ||
             !context.mounted ||

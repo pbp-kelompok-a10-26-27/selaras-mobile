@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/widgets/left_drawer.dart';
 import '../data/donations_api.dart';
 import '../models/donation_models.dart';
 import '../widgets/donation_widgets.dart';
@@ -21,7 +20,7 @@ class DonationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Green Donations'),
+      title: const Text('Donasi'),
       actions: [
         IconButton(
           tooltip: 'Riwayat donasi',
@@ -30,7 +29,6 @@ class DonationsScreen extends StatelessWidget {
         ),
       ],
     ),
-    drawer: const LeftDrawer(),
     body: DonationResults<List<Campaign>>(
       load: api.campaigns,
       header: Padding(

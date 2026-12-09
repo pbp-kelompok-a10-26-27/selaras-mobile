@@ -6,7 +6,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
 import '../../../core/theme/app_fonts.dart';
-import '../../../core/widgets/left_drawer.dart';
 import '../../accounts/state/auth_scope.dart';
 import '../data/challenges_api.dart';
 import '../models/challenge.dart';
@@ -17,6 +16,7 @@ import '../widgets/community_goals_section.dart';
 import '../widgets/weather_advice_card.dart';
 import 'challenge_detail_screen.dart';
 import 'challenge_history_screen.dart';
+import '../../../core/widgets/app_states.dart';
 
 /// Green Challenges catalog screen with weather advice, community goals,
 /// keyword search, and status filters.
@@ -141,7 +141,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Green Challenges'),
+        title: const Text('Challenge'),
         actions: [
           IconButton(
             key: const Key('challenges-history-action'),
@@ -151,7 +151,6 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
           ),
         ],
       ),
-      drawer: const LeftDrawer(),
       body: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
@@ -237,42 +236,45 @@ class _Header extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Text(
-                'Challenge',
+        // The button drops below the heading on narrow screens
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Text(
+                'Challenge hijau',
                 style: AppFonts.heading.copyWith(
                   fontSize: 28,
                   color: AppColors.foreground,
                 ),
               ),
-            ),
-            if (isSignedIn)
-              OutlinedButton.icon(
-                key: const Key('challenges-history-chip'),
-                onPressed: onOpenHistory,
-                icon: const Icon(LucideIcons.award, size: 15),
-                label: const Text('Challenge saya'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.secondary800,
-                  backgroundColor: AppColors.neutral50,
-                  side: const BorderSide(color: AppColors.neutral400),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              if (isSignedIn)
+                OutlinedButton.icon(
+                  key: const Key('challenges-history-chip'),
+                  onPressed: onOpenHistory,
+                  icon: const Icon(LucideIcons.award, size: 15),
+                  label: const Text('Challenge saya'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.secondary800,
+                    backgroundColor: AppColors.neutral50,
+                    side: const BorderSide(color: AppColors.neutral400),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    textStyle: const TextStyle(
+                      fontFamily: AppFonts.sans,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 6),
         const Text(
@@ -442,6 +444,7 @@ class _FilterControls extends StatelessWidget {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   textStyle: const TextStyle(
+                    fontFamily: AppFonts.sans,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -470,11 +473,9 @@ class _CatalogBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (controller.isLoading && controller.challenges.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 48),
-        child: Center(
-          child: CircularProgressIndicator(color: AppColors.secondary600),
-        ),
+      return const AppListSkeleton(
+        height: 170,
+        semanticsLabel: 'Memuat challenge',
       );
     }
 

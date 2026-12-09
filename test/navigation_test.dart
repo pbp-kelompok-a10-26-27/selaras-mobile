@@ -2,54 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:selaras_mobile/core/network/api_check.dart';
+import 'package:selaras_mobile/core/constants/app_colors.dart';
 import 'package:selaras_mobile/features/challenges/data/challenges_api.dart';
 import 'package:selaras_mobile/features/feed/services/feed_api.dart';
 
 import 'support/fake_backend.dart';
 
-/// Drawer label -> the page title it opens.
-const modules = {
-  'My Account': 'My Account',
-  'Articles & Education': 'Articles & Education',
-  'Green Challenges': 'Green Challenges',
-  'Community Feed': 'Community Feed',
-  'Green Donations': 'Green Donations',
-  'Help Desk': 'Help Desk',
-  'Notifications': 'Notifications',
-  'Admin Dashboard': 'Admin Dashboard',
+/// Home shortcut -> the page title it opens.
+const pages = {
+  'Akun': 'Akun',
+  'Artikel': 'Artikel',
+  'Challenge': 'Challenge',
+  'Feed': 'Feed',
+  'Donasi': 'Donasi',
+  'Bantuan': 'Bantuan',
 };
 
-Finder get _appBarTitle =>
-    find.descendant(of: find.byType(AppBar), matching: find.byType(Text));
+Finder _shortcut(String label) => find.descendant(
+  of: find.byKey(const Key('shortcuts')),
+  matching: find.text(label),
+);
 
-Future<void> _openDrawer(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Open navigation menu'));
-  await tester.pumpAndSettle();
-}
+Finder _title(String text) =>
+    find.descendant(of: find.byType(AppBar), matching: find.text(text));
 
-/// The Android back button / gesture. Module pages show the drawer's hamburger
-/// in the app bar (Material shows it instead of a back arrow), so this is how
-/// a user steps back to Home.
-Future<void> _systemBack(WidgetTester tester) async {
-  await tester.binding.handlePopRoute();
-  await tester.pumpAndSettle();
-}
-
-/// Navigation is the same for guests, so no account is needed. The surface is
-/// tall so every drawer entry is visible without scrolling.
+/// Navigation is the same for guests, so no account is needed.
 Future<void> _pumpApp(WidgetTester tester) =>
     pumpApp(tester, guest: true, size: const Size(800, 2000));
 
 void main() {
   setUp(() {
-    ApiCheck.clientFactory = () => MockClient(
-      (_) async => http.Response(
-        '{"detail":"Authentication credentials were not provided."}',
-        401,
-        headers: {'content-type': 'application/json'},
-      ),
-    );
     ChallengesApi.defaultClientFactory = () => MockClient((request) async {
       if (request.url.path.endsWith('/weather/')) {
         return http.Response(
@@ -78,144 +60,88 @@ void main() {
 
   tearDown(() {
     FeedApi.defaultClientFactory = http.Client.new;
-    ApiCheck.clientFactory = http.Client.new;
     ChallengesApi.defaultClientFactory = http.Client.new;
   });
 
-  testWidgets('every module page opens from the drawer', (tester) async {
+  testWidgets('has no sidebar and no menu button anywhere', (tester) async {
     await _pumpApp(tester);
+    expect(find.byType(Drawer), findsNothing);
+    expect(find.byTooltip('Open navigation menu'), findsNothing);
 
-    for (final entry in modules.entries) {
-      await _openDrawer(tester);
-      await tester.tap(find.text(entry.key));
+    for (final label in pages.keys) {
+      await tester.tap(_shortcut(label));
       await tester.pumpAndSettle();
-
+      expect(find.byType(Drawer), findsNothing, reason: label);
       expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.text(entry.value),
-        ),
-        findsOneWidget,
-        reason: '${entry.key} page should be open',
+        find.byTooltip('Open navigation menu'),
+        findsNothing,
+        reason: label,
       );
-      if (entry.key == 'Articles & Education') {
-        expect(find.byType(TextField), findsOneWidget);
-      }
-      // Finished modules have their own content; the rest are checkpoints.
-      const finished = {
-        'My Account',
-        'Articles & Education',
-        'Green Challenges',
-        'Community Feed',
-        'Green Donations',
-      };
-      if (!finished.contains(entry.key)) {
-        expect(find.text('API checkpoint'), findsOneWidget);
-      }
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
     }
   });
 
-  testWidgets('every module page opens from the home grid', (tester) async {
+  testWidgets('Beranda is clean: no top bar at all', (tester) async {
     await _pumpApp(tester);
-    // Grid labels differ slightly from the page titles
-    const cards = {
-      'Account': 'My Account',
-      'Articles': 'Articles & Education',
-      'Challenges': 'Green Challenges',
-      'Feed': 'Community Feed',
-      'Donations': 'Green Donations',
-      'Help Desk': 'Help Desk',
-      'Notifications': 'Notifications',
-      'Dashboard': 'Admin Dashboard',
-    };
-
-    for (final card in cards.entries) {
-      await tester.tap(find.text(card.key).first);
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.text(card.value),
-        ),
-        findsOneWidget,
-        reason: '${card.key} card should open ${card.value}',
-      );
-
-      // Back to Home for the next card
-      await _systemBack(tester);
-      expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
-    }
+    expect(find.byType(AppBar), findsNothing);
   });
 
-  testWidgets('drawer hops between modules without stacking pages', (
+  testWidgets('every page opens from Beranda and has a back button', (
     tester,
   ) async {
     await _pumpApp(tester);
 
-    await _openDrawer(tester);
-    await tester.tap(find.text('Articles & Education'));
-    await tester.pumpAndSettle();
+    for (final entry in pages.entries) {
+      await tester.tap(_shortcut(entry.key));
+      await tester.pumpAndSettle();
 
-    await _openDrawer(tester);
-    await tester.tap(find.text('Help Desk'));
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.text('Help Desk'),
-      ),
-      findsOneWidget,
-    );
+      expect(_title(entry.value), findsOneWidget, reason: entry.key);
+      final back = find.byType(BackButton);
+      expect(back, findsOneWidget, reason: '${entry.key} needs a back button');
+      expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(48));
 
-    // One back press returns to Home, not to Articles
-    await _systemBack(tester);
-    expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
+      // A plain bar on the page: no coloured band across the top
+      final bar = find.byType(AppBar);
+      expect(
+        tester.widget<AppBar>(bar).backgroundColor ??
+            Theme.of(tester.element(bar)).appBarTheme.backgroundColor,
+        AppColors.neutralSurface,
+        reason: '${entry.key} should not have a coloured header',
+      );
+
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(find.text('Akses cepat'), findsOneWidget, reason: entry.key);
+    }
   });
 
-  testWidgets('drawer Home returns to the home page', (tester) async {
-    await _pumpApp(tester);
-
-    await _openDrawer(tester);
-    await tester.tap(find.text('Green Challenges'));
-    await tester.pumpAndSettle();
-
-    await _openDrawer(tester);
-    await tester.tap(find.text('Home'));
-    await tester.pumpAndSettle();
-    expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
-  });
-
-  testWidgets('tapping the current page in the drawer just closes it', (
+  testWidgets('a page opened from the bottom bar goes back to Beranda', (
     tester,
   ) async {
     await _pumpApp(tester);
 
-    await _openDrawer(tester);
-    await tester.tap(find.text('Community Feed'));
+    await tester.tap(_shortcut('Bantuan'));
     await tester.pumpAndSettle();
-
-    await _openDrawer(tester);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(Drawer),
-        matching: find.text('Community Feed'),
-      ),
-    );
+    await tester.tap(find.text('Akun').last);
     await tester.pumpAndSettle();
+    expect(_title('Akun'), findsOneWidget);
 
-    expect(_appBarTitle, findsOneWidget);
-    await _systemBack(tester);
-    expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
+    // Swapped, not stacked: one step back is Beranda
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Akses cepat'), findsOneWidget);
   });
 
-  testWidgets('a module page shows the endpoint check result', (tester) async {
+  testWidgets('the system back gesture also returns to Beranda', (
+    tester,
+  ) async {
     await _pumpApp(tester);
-
-    await _openDrawer(tester);
-    await tester.tap(find.text('Notifications').last);
+    await tester.tap(_shortcut('Feed'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('/api/v1/notifications/'), findsOneWidget);
-    expect(find.textContaining('DRF is reachable'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Akses cepat'), findsOneWidget);
   });
 }

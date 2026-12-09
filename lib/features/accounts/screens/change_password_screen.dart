@@ -6,11 +6,11 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
 import '../state/auth_scope.dart';
 import '../utils/validators.dart';
-import '../widgets/auth_button.dart';
+import '../../../core/widgets/app_button.dart';
 import '../widgets/auth_scaffold.dart';
-import '../widgets/auth_text_field.dart';
-import '../widgets/feedback.dart';
-import '../widgets/motion.dart';
+import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/feedback.dart';
+import '../../../core/widgets/motion.dart';
 import '../widgets/password_strength.dart';
 import '../widgets/success_check.dart';
 import 'auth_form_mixin.dart';
@@ -48,7 +48,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
   Future<void> _save() async {
     if (!_ready) return;
     final auth = AuthScope.of(context);
-    final navigator = Navigator.of(context);
 
     final ok = await submit(
       () => auth.changePassword(
@@ -62,9 +61,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
     if (ok && mounted) {
       TextInput.finishAutofillContext();
       setState(() => _done = true);
-    } else if (!auth.isSignedIn) {
-      // The token was rejected: back to the start, which shows sign in
-      navigator.popUntil((route) => route.isFirst);
     }
   }
 
@@ -103,7 +99,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AuthTextField(
+                AppTextField(
                   key: const Key('change-current'),
                   controller: _current,
                   label: 'Kata sandi saat ini',
@@ -115,7 +111,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
                   onChanged: (_) => clearError('old_password'),
                 ),
                 const SizedBox(height: 16),
-                AuthTextField(
+                AppTextField(
                   key: const Key('change-new'),
                   controller: _password,
                   label: 'Kata sandi baru',
@@ -129,7 +125,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
                 const SizedBox(height: 10),
                 PasswordStrengthMeter(password: _password.text),
                 const SizedBox(height: 14),
-                AuthTextField(
+                AppTextField(
                   key: const Key('change-confirm'),
                   controller: _confirm,
                   label: 'Ulangi kata sandi baru',
@@ -153,7 +149,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
             ),
           ),
           const SizedBox(height: 20),
-          AuthButton(
+          AppButton(
             label: 'Simpan kata sandi',
             iconRight: LucideIcons.arrowRight,
             loading: submitting,
@@ -179,12 +175,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
         const SizedBox(height: 20),
         const AuthHeading(
           textAlign: TextAlign.center,
-          title: 'Kata sandi berhasil diganti',
+          title: 'Sip, kata sandimu udah diganti',
           subtitle:
               'Kamu tetap masuk di perangkat ini. Perangkat lain harus masuk '
               'lagi dengan kata sandi baru.',
         ),
-        AuthButton(
+        AppButton(
           label: 'Selesai',
           iconRight: LucideIcons.arrowRight,
           onPressed: () => Navigator.maybePop(context),

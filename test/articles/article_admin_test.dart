@@ -11,6 +11,8 @@ import '../support/fake_backend.dart';
 import 'fixtures.dart';
 import 'my_articles_screen_test.dart' show pumpAuthor, tapVisible, metadata;
 
+import 'package:selaras_mobile/core/widgets/app_button.dart';
+
 http.Response? common(http.Request request) {
   if (request.url.path.endsWith('/stats/')) {
     return jsonResponse({'mine': 0, 'read': 0});
@@ -49,7 +51,7 @@ void main() {
       return common(request) ?? jsonResponse([]);
     });
     await tester.pumpAndSettle();
-    expect(find.text('My Articles'), findsOneWidget);
+    expect(find.text('Artikel Saya'), findsOneWidget);
     expect(find.text('Review artikel'), findsNothing);
     expect(find.text('Kelola kategori'), findsNothing);
     expect(
@@ -131,10 +133,10 @@ void main() {
       final publish = find.widgetWithText(FilledButton, 'Terbitkan');
       await tapReview(tester, publish);
       expect(find.text('Terbitkan artikel?'), findsOneWidget);
-      await tapVisible(tester, find.text('Batal'));
+      await tapVisible(tester, find.text('Nggak jadi'));
       expect(reviews, 0);
       await tapReview(tester, publish);
-      final submit = publish.last;
+      final submit = find.widgetWithText(AppButton, 'Terbitkan');
       await tester.tap(submit);
       await tester.tap(submit, warnIfMissed: false);
       await tester.pump();
@@ -187,10 +189,7 @@ void main() {
           tester,
           find.widgetWithText(OutlinedButton, 'Kembalikan'),
         );
-        await tapVisible(
-          tester,
-          find.widgetWithText(FilledButton, 'Kembalikan'),
-        );
+        await tapVisible(tester, find.widgetWithText(AppButton, 'Kembalikan'));
         expect(
           find.text('Tidak ada artikel yang menunggu review.'),
           findsOneWidget,
@@ -281,13 +280,13 @@ void main() {
 
       final delete = find.widgetWithText(TextButton, 'Hapus');
       await tapVisible(tester, delete);
-      await tapVisible(tester, find.widgetWithText(FilledButton, 'Hapus'));
+      await tapVisible(tester, find.widgetWithText(AppButton, 'Hapus'));
       await tester.pump(const Duration(seconds: 5));
       expect(find.text('Kompos rumah'), findsOneWidget);
       expect(refreshes, 2);
       denyDelete = false;
       await tapVisible(tester, delete);
-      await tapVisible(tester, find.widgetWithText(FilledButton, 'Hapus'));
+      await tapVisible(tester, find.widgetWithText(AppButton, 'Hapus'));
       expect(find.text('Kompos rumah'), findsNothing);
       expect(refreshes, 3);
       expect(writes, [

@@ -11,6 +11,15 @@ class AppUser {
   final String role;
   final DateTime? dateJoined;
 
+  /// Optional answers from the personalisation steps; empty when not given.
+  final String gender;
+  final String ageGroup;
+  final String profession;
+  final List<String> interests;
+
+  /// Whether the personalisation steps were finished or skipped.
+  final bool personalized;
+
   const AppUser({
     required this.id,
     required this.username,
@@ -22,6 +31,11 @@ class AppUser {
     this.avatarUrl = '',
     this.role = 'user',
     this.dateJoined,
+    this.gender = '',
+    this.ageGroup = '',
+    this.profession = '',
+    this.interests = const [],
+    this.personalized = false,
   });
 
   bool get isAdmin => role == 'admin';
@@ -49,6 +63,14 @@ class AppUser {
       avatarUrl: text('avatar_url'),
       role: text('role'),
       dateJoined: DateTime.tryParse(text('date_joined')),
+      gender: text('gender'),
+      ageGroup: text('age_group'),
+      profession: text('profession'),
+      interests: [
+        for (final slug in json['interests'] as List<dynamic>? ?? const [])
+          slug.toString(),
+      ],
+      personalized: json['personalized'] == true,
     );
   }
 
@@ -63,5 +85,10 @@ class AppUser {
     'avatar_url': avatarUrl,
     'role': role,
     'date_joined': dateJoined?.toIso8601String(),
+    'gender': gender,
+    'age_group': ageGroup,
+    'profession': profession,
+    'interests': interests,
+    'personalized': personalized,
   };
 }

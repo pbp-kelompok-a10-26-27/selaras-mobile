@@ -23,6 +23,12 @@ All paths are under `/api/v1/accounts/`. Authenticated calls send `Authorization
 | `POST` | `login/` | `username`, `password` | `200 {token, user}` (`429` after 5 failures, 15 min) |
 | `POST` | `logout/` | token | `204` |
 | `GET` | `me/` | token | `200` user |
+| `PATCH` | `me/` | token, `first_name`, `last_name`, `email`, `bio` | `200` user |
+| `GET` | `me/summary/` | token | `200 {completion, stats, impact}` |
+| `POST` | `me/avatar/` | token, multipart `avatar` (max 2 MB) | `200` user |
+| `DELETE` | `me/avatar/` | token | `204` |
+| `GET` | `me/badges/` | token | `200 {earned, locked, featured, total}` |
+| `POST` | `me/badges/featured/` | token, `user_badge` (id or `null`) | `200 {featured}` |
 | `POST` | `password/change/` | token, `old_password`, `new_password`, `new_password_confirm` | `200 {token, user}` (old token revoked) |
 | `POST` | `password/reset/` | `email` | `200 {detail}` |
 
@@ -117,7 +123,7 @@ All paths are under `/api/v1/challenges/`. Endpoints marked with *Token* require
         "content": "Completed my 5th consecutive day of cycling to university!",
         "image_url": null,
         "images": [],
-        "author": {"id": "user-id", "name": "Steven"},
+        "author": {"id": "user-id", "name": "Steven", "username": "steven", "avatar_url": ""},
         "challenge": null,
         "like_count": 12,
         "comment_count": 3,
@@ -132,16 +138,73 @@ All paths are under `/api/v1/challenges/`. Endpoints marked with *Token* require
   ```
 
 ### 2.5 Help Desk & Support
-* **Route:** `GET /api/v1/helpdesk/tickets/`
-* **Response Payload Structure:**
-  ```json
-  [
-    {
-      "id": 1,
-      "title": "Inquiry regarding point calculation",
-      "status": "OPEN",
-      "priority": "MEDIUM",
-      "created_at": "2026-11-20T11:00:00Z"
-    }
-  ]
-  ```
+Every route needs the `Authorization: Token <key>` header. Users see their own tickets; admins see all of them.
+
+| Method | Route | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/helpdesk/tickets/` | Paginated list. Query: `status`, `priority`, `search`, `sort` (`-created_at`, `created_at`, `-priority`, `priority`), `page` |
+| `POST` | `/api/v1/helpdesk/tickets/` | Multipart: `subject`, `description`, `priority`, repeated `attachments` files and `image_links` |
+| `GET` | `/api/v1/helpdesk/tickets/stats/` | Counts per status and priority |
+| `GET`, `DELETE` | `/api/v1/helpdesk/tickets/<uuid>/` | Detail with attachments and `can_reply`; delete |
+| `GET`, `POST` | `/api/v1/helpdesk/tickets/<uuid>/messages/` | Conversation (a plain list); reply with `message` and optional `reply_to` |
+| `GET` | `/api/v1/helpdesk/attachments/<id>/` | Bytes of an uploaded screenshot |
+
+Limits: subject 200 characters, description and reply 5000, 5 attachments per ticket, 5 MB each (JPG, PNG, WebP, GIF), links 500 characters (`http` or `https`).
+
+`status` is one of `open`, `in_progress`, `resolved`, `closed`; `priority` is `low`, `normal` or `high`. A reply to a ticket that no longer accepts them is answered with `403` or `409`.
+
+The app sends the token only to `ApiEndpoints.baseUrl`: uploaded screenshots are fetched by path on that host, and image links load without it. Uploads get two minutes before timing out.
+
+### 2.6 Notifications
+Every route needs the `Authorization: Token <key>` header and only reaches your own notifications.
+
+| Method | Route | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/notifications/` | Paginated inbox, newest first, with the total `unread`. Query: `show=unread`, `page` |
+| `GET` | `/api/v1/notifications/unread-count/` | `{"unread": n}` |
+| `POST` | `/api/v1/notifications/<uuid>/read/` | Mark one read; answers with the remaining `unread` |
+| `POST` | `/api/v1/notifications/read-all/` | Mark all read |
+
+`url` is a website path (or empty). The app maps it to its own page in `notification_target.dart` and ignores anything else. The unread count is checked every minute while the app is on screen; there are no push notifications.
+
+### 2.7 User Dashboard
+`GET /api/v1/dashboard/home/` powers Beranda. A token is optional: guests get `profile` and `todo` as `null` and the public sections; a wrong token is answered with `401`.
+
+| Field | Content |
+| :--- | :--- |
+| `profile` | `completion`, `featured_badge`, `stats`, `impact` |
+| `todo` | `open_tickets`, `pending_donations` |
+| `challenges` | Joined, running challenges with progress and `checked_in_today` |
+| `recent_reads`, `articles` | Articles finished reading, and published ones not read yet |
+| `campaigns` | Campaigns taking donations now, ending soonest first |
+| `goals` | Running community goals with your share (`mine`) |
+
+"Finished reading" is recorded by the website's article page, once per article. The app has no article reader or check-in API yet, so tapping a card shows a preview that leads to the module's page.
+
+### 2.8 Admin Dashboard
+Everything under `/api/v1/dashboard/` apart from `home/` needs an admin's token (`401` without one, `403` for other users). Lists are paginated (`count`, `next`, `results`, sometimes `metrics`) and take `page` and `search`.
+
+| Route | Methods |
+| :--- | :--- |
+| `overview/`, `helpdesk/tickets/stats/` | `GET` |
+| `helpdesk/tickets/`, `helpdesk/tickets/<uuid>/` | `GET`; `PATCH` status and `DELETE` on one ticket |
+| `helpdesk/tickets/<uuid>/assign/`, `.../messages/` | `POST`; messages also `GET` |
+| `challenges/`, `badges/`, `goals/` (and `<slug or id>/`) | `GET`, `POST`, `PATCH`, `DELETE` |
+| `users/`, `users/<uuid>/` | `GET`; `PATCH` `role` and `is_active` |
+| `articles/`, `donations/campaigns/` | `GET` |
+| `feeds/posts/`, `feeds/comments/` (and `<id>/`) | `GET`; `DELETE` with an optional `reason` |
+
+Refusals such as deleting a badge someone holds are `409` with a `detail` the app shows as it is.
+
+## Personalisation, search and trending
+* `GET /api/v1/accounts/personalization/options/` (public): `genders`, `age_groups`, `professions` (`value`/`label`) and curated `interests` (`slug`/`name`).
+* `PATCH /api/v1/accounts/me/personalization/`: any of `gender`, `age_group`, `profession`, `interests` (slugs); an empty body is "skip". Both mark the user `personalized`. The user payload gained `gender`, `age_group`, `profession`, `interests`, `personalized`.
+* `GET /api/v1/dashboard/search/?q=` (public): `{articles: [{slug,title,category}], challenges: [{slug,title,days_left}]}`; under 2 characters returns empty lists.
+* `GET /api/v1/dashboard/trending/` (public), also `trending` inside `/dashboard/home/`: `feeds`, `articles`, `challenges`, `campaigns` (top 5 each, last 30 days). Home also carries `personalized`; its `articles` favour the member's interests and age (`age_category` on articles).
+
+## Challenge TODO
+
+* `GET /api/v1/challenges/<slug>/todos/` (public): `{joined, completed, todos:[{id,title,done}], progress:{done,total,percent}}`.
+* `POST` / `DELETE /api/v1/challenges/<slug>/todos/<id>/` (token): tick / untick. Returns `{todo, newly_done, progress, challenge_completed, newly_earned_badge, todos}`. 403 when not joined, 400 when the challenge is not running. Only `newly_done` is celebrated. The last tick completes the challenge and awards its badge; unticking does not undo it.
+* `GET /api/v1/challenges/my-todos/` (token): `{results:[{slug,title,status,end_date,completed,progress,next_todo}]}`, only challenges that have steps.
+

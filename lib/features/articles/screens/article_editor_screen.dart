@@ -10,6 +10,7 @@ import '../models/article.dart';
 import '../widgets/article_theme.dart';
 import '../models/article_draft.dart';
 import '../widgets/article_card.dart';
+import '../../../core/widgets/app_states.dart';
 
 class ArticleEditorScreen extends StatefulWidget {
   final ArticleApi api;
@@ -222,9 +223,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ArticleTheme(builder: _build);
-
-  Widget _build(BuildContext context) {
+  Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
     return PopScope(
       canPop: !_saving,
@@ -240,22 +239,15 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
                 (false, _, _) => const Padding(
                   padding: EdgeInsets.all(16),
                   child: Text(
-                    'Sesi berubah atau artikel tidak dapat diedit. Kembali ke My Articles.',
+                    'Sesi berubah atau artikel tidak dapat diedit. Kembali ke Artikel Saya.',
                   ),
                 ),
-                (_, true, _) => const CircularProgressIndicator(
-                  semanticsLabel: 'Memuat form artikel',
+                (_, true, _) => const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: AppListSkeleton(semanticsLabel: 'Memuat form artikel'),
                 ),
-                (_, _, final String error) => ListView(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Text(error, textAlign: TextAlign.center),
-                    TextButton(
-                      onPressed: _load,
-                      child: const Text('Coba lagi'),
-                    ),
-                  ],
+                (_, _, final String error) => SingleChildScrollView(
+                  child: AppMessageState.error(message: error, onRetry: _load),
                 ),
                 _ => _editor(auth.user?.isAdmin == true),
               },

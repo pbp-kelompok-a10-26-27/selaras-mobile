@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
-import '../../../core/widgets/left_drawer.dart';
 import '../../accounts/state/auth_controller.dart';
 import '../../accounts/state/auth_scope.dart';
 import '../models/feed_post.dart';
 import '../services/feed_api.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../core/widgets/app_states.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
+import '../widgets/feed_comment_tile.dart';
+import '../widgets/feed_composer_bar.dart';
+import '../widgets/feed_post_card.dart';
+import 'post_composer_screen.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -107,72 +113,101 @@ class _FeedScreenState extends State<FeedScreen> {
   Future<void> _createPost() async {
     final token = await _requireLogin();
     if (token == null || !mounted) return;
-    final created = await showDialog<FeedPost>(
-      context: context,
-      builder: (context) => _FeedComposerDialog(
-        onSubmit: (content, image) async {
-          try {
-            return await _api.createPost(
-              content: content,
-              token: token,
-              image: image,
-            );
-          } on FeedApiException catch (error) {
-            _handleError(error);
-            rethrow;
-          }
-        },
+    final created = await Navigator.of(context).push<FeedPost>(
+      MaterialPageRoute(
+        builder: (context) => PostComposerScreen(
+          onSubmit: (content, images) async {
+            try {
+              return await _api.createPost(
+                content: content,
+                token: token,
+                images: images,
+              );
+            } on FeedApiException catch (error) {
+              if (error.statusCode == 401 && mounted) _auth.expire();
+              rethrow;
+            }
+          },
+        ),
       ),
     );
     if (created != null && mounted) {
       setState(() => _posts.insert(0, created));
-      _showMessage('Postingan berhasil dibuat.');
+      _showMessage('Postinganmu udah tayang!');
     }
   }
 
-  Future<void> _toggleLike(FeedPost post) async {
+  /// Posts whose like is on its way to the server, so a quick second tap
+  /// cannot send a contradicting request.
+  final Set<String> _liking = {};
+
+  void _replace(String id, FeedPost Function(FeedPost) change) {
+    final index = _posts.indexWhere((item) => item.id == id);
+    if (index >= 0) _posts[index] = change(_posts[index]);
+  }
+
+  /// The heart answers at once; the server's count replaces ours when it
+  /// replies, and a failure puts everything back.
+  Future<void> _toggleLike(FeedPost post, {bool onlyLike = false}) async {
     final token = await _requireLogin();
     if (token == null || !mounted) return;
+    if (_liking.contains(post.id)) return;
+    final current = _posts.firstWhere(
+      (item) => item.id == post.id,
+      orElse: () => post,
+    );
+    if (onlyLike && current.likedByMe) return;
+    final wasLiked = current.likedByMe;
+    _liking.add(post.id);
+    setState(() {
+      _replace(
+        post.id,
+        (p) => p.copyWith(
+          likedByMe: !wasLiked,
+          likeCount: p.likeCount + (wasLiked ? -1 : 1),
+        ),
+      );
+    });
     try {
       final result = await _api.toggleLike(
         postId: post.id,
-        currentlyLiked: post.likedByMe,
+        currentlyLiked: wasLiked,
         token: token,
       );
       if (!mounted) return;
       setState(() {
-        final index = _posts.indexWhere((item) => item.id == post.id);
-        if (index >= 0) {
-          _posts[index] = post.copyWith(
-            likeCount: result.likeCount,
-            likedByMe: result.liked,
-          );
-        }
+        _replace(
+          post.id,
+          (p) =>
+              p.copyWith(likeCount: result.likeCount, likedByMe: result.liked),
+        );
       });
     } on FeedApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _replace(
+          post.id,
+          (p) => p.copyWith(
+            likedByMe: wasLiked,
+            likeCount: p.likeCount + (wasLiked ? 1 : -1),
+          ),
+        );
+      });
       _handleError(error);
+    } finally {
+      _liking.remove(post.id);
     }
   }
 
   Future<void> _deletePost(FeedPost post) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Hapus postingan?'),
-        content: const Text('Postingan ini akan dihapus dari Feed.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmSheet(
+      context,
+      title: 'Hapus postingan?',
+      message: 'Postingan ini akan dihapus dari Feed.',
+      confirmLabel: 'Hapus',
+      danger: true,
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     final token = _token;
     if (token == null) return;
     try {
@@ -221,43 +256,43 @@ class _FeedScreenState extends State<FeedScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Widget _composerBar() => FeedComposerBar(
+    name: _auth.user?.displayName,
+    avatarUrl: _auth.user?.avatarUrl ?? '',
+    onTap: _createPost,
+  );
+
   Widget _buildFeed() {
     if (_loading && _posts.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _composerBar(),
+          const AppListSkeleton(height: 150, semanticsLabel: 'Memuat Feed'),
+        ],
+      );
     }
     if (_error != null && _posts.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
         children: [
-          const Icon(
-            Icons.cloud_off_outlined,
-            size: 48,
-            color: AppColors.textMuted,
-          ),
-          const SizedBox(height: 12),
-          Text(_error!, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          Center(
-            child: OutlinedButton.icon(
-              onPressed: _loadPosts,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Coba lagi'),
-            ),
-          ),
+          _composerBar(),
+          AppMessageState.error(message: _error!, onRetry: _loadPosts),
         ],
       );
     }
     if (_posts.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(32),
-        children: const [
-          Icon(Icons.forum_outlined, size: 48, color: AppColors.secondary500),
-          SizedBox(height: 12),
-          Text(
-            'Belum ada postingan. Jadilah yang pertama berbagi cerita!',
-            textAlign: TextAlign.center,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+        children: [
+          _composerBar(),
+          const AppMessageState(
+            icon: LucideIcons.messagesSquare,
+            title: 'Feed masih sepi',
+            message:
+                'Belum ada postingan. Jadilah yang pertama berbagi cerita!',
           ),
         ],
       );
@@ -265,8 +300,10 @@ class _FeedScreenState extends State<FeedScreen> {
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-      itemCount: _posts.length + (_page < _totalPages ? 1 : 0),
-      itemBuilder: (context, index) {
+      itemCount: 1 + _posts.length + (_page < _totalPages ? 1 : 0),
+      itemBuilder: (context, position) {
+        if (position == 0) return _composerBar();
+        final index = position - 1;
         if (index == _posts.length) {
           return Center(
             child: Padding(
@@ -281,9 +318,11 @@ class _FeedScreenState extends State<FeedScreen> {
           );
         }
         final post = _posts[index];
-        return _FeedPostCard(
+        return FeedPostCard(
+          key: ValueKey(post.id),
           post: post,
           onLike: () => _toggleLike(post),
+          onDoubleTapLike: () => _toggleLike(post, onlyLike: true),
           onComment: () => _openComments(post),
           onDelete: post.isOwner ? () => _deletePost(post) : null,
         );
@@ -294,270 +333,8 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Community Feed')),
-      drawer: const LeftDrawer(),
+      appBar: AppBar(title: const Text('Feed')),
       body: RefreshIndicator(onRefresh: _loadPosts, child: _buildFeed()),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _createPost,
-        icon: const Icon(Icons.add_photo_alternate_outlined),
-        label: const Text('Buat postingan'),
-      ),
-    );
-  }
-}
-
-class _FeedPostCard extends StatelessWidget {
-  const _FeedPostCard({
-    required this.post,
-    required this.onLike,
-    required this.onComment,
-    this.onDelete,
-  });
-
-  final FeedPost post;
-  final VoidCallback onLike;
-  final VoidCallback onComment;
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 14),
-      color: AppColors.neutralBackground,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: AppColors.primary200,
-                  foregroundColor: AppColors.secondary700,
-                  child: Text(
-                    post.author.isEmpty
-                        ? '?'
-                        : post.author.substring(0, 1).toUpperCase(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        post.author,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        _formatDate(post.createdAt),
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (onDelete != null)
-                  PopupMenuButton<String>(
-                    onSelected: (_) => onDelete!(),
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Text('Hapus postingan'),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-            if (post.challengeTitle != null) ...[
-              const SizedBox(height: 12),
-              Chip(
-                avatar: const Icon(Icons.eco_outlined, size: 18),
-                label: Text(post.challengeTitle!),
-                visualDensity: VisualDensity.compact,
-              ),
-            ],
-            const SizedBox(height: 12),
-            Text(post.content, style: const TextStyle(height: 1.45)),
-            if (post.imageUrl != null) ...[
-              const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  post.imageUrl!,
-                  width: double.infinity,
-                  height: 230,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => const SizedBox(
-                    height: 100,
-                    child: Center(child: Icon(Icons.broken_image_outlined)),
-                  ),
-                ),
-              ),
-            ],
-            const Divider(height: 24),
-            Row(
-              children: [
-                TextButton.icon(
-                  onPressed: onLike,
-                  icon: Icon(
-                    post.likedByMe ? Icons.favorite : Icons.favorite_border,
-                    color: post.likedByMe ? Colors.red : AppColors.textMuted,
-                  ),
-                  label: Text('${post.likeCount}'),
-                ),
-                TextButton.icon(
-                  onPressed: onComment,
-                  icon: const Icon(Icons.mode_comment_outlined),
-                  label: Text('${post.commentCount} komentar'),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    final local = date.toLocal();
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '${local.day}/${local.month}/${local.year} $hour:$minute';
-  }
-}
-
-class _FeedComposerDialog extends StatefulWidget {
-  const _FeedComposerDialog({required this.onSubmit});
-
-  final Future<FeedPost> Function(String content, XFile? image) onSubmit;
-
-  @override
-  State<_FeedComposerDialog> createState() => _FeedComposerDialogState();
-}
-
-class _FeedComposerDialogState extends State<_FeedComposerDialog> {
-  final TextEditingController _contentController = TextEditingController();
-  XFile? _image;
-  Uint8List? _imageBytes;
-  String? _error;
-  bool _submitting = false;
-
-  @override
-  void dispose() {
-    _contentController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickImage() async {
-    try {
-      final image = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 2000,
-        imageQuality: 85,
-      );
-      if (image == null) return;
-      final bytes = await image.readAsBytes();
-      if (mounted) {
-        setState(() {
-          _image = image;
-          _imageBytes = bytes;
-        });
-      }
-    } on PlatformException catch (error) {
-      if (mounted) {
-        setState(() => _error = error.message ?? 'Foto tidak dapat dibuka.');
-      }
-    }
-  }
-
-  Future<void> _submit() async {
-    final content = _contentController.text.trim();
-    if (content.isEmpty) {
-      setState(() => _error = 'Isi postingan tidak boleh kosong.');
-      return;
-    }
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-    try {
-      final post = await widget.onSubmit(content, _image);
-      if (mounted) Navigator.pop(context, post);
-    } on FeedApiException catch (error) {
-      if (mounted) {
-        setState(() {
-          _submitting = false;
-          _error = error.message;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Buat postingan'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _contentController,
-              minLines: 3,
-              maxLines: 6,
-              maxLength: 2000,
-              decoration: const InputDecoration(
-                hintText: 'Ceritakan progres atau kegiatanmu...',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            if (_imageBytes != null) ...[
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.memory(
-                  _imageBytes!,
-                  height: 150,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ],
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _submitting ? null : _pickImage,
-                icon: const Icon(Icons.image_outlined),
-                label: Text(_image == null ? 'Tambah foto' : 'Ganti foto'),
-              ),
-            ),
-            if (_error != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(_error!, style: const TextStyle(color: Colors.red)),
-              ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _submitting ? null : () => Navigator.pop(context),
-          child: const Text('Batal'),
-        ),
-        FilledButton(
-          onPressed: _submitting ? null : _submit,
-          child: _submitting
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Kirim'),
-        ),
-      ],
     );
   }
 }
@@ -663,51 +440,33 @@ class _FeedCommentsSheetState extends State<_FeedCommentsSheet> {
             const SizedBox(height: 12),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const AppListSkeleton(
+                      count: 3,
+                      height: 64,
+                      semanticsLabel: 'Memuat komentar',
+                    )
                   : _error != null && _comments.isEmpty
                   ? Center(child: Text(_error!))
                   : _comments.isEmpty
-                  ? const Center(child: Text('Belum ada komentar.'))
+                  ? const AppMessageState(
+                      icon: LucideIcons.messageCircle,
+                      title: 'Belum ada komentar',
+                      message: 'Jadi yang pertama nanggepin, yuk.',
+                    )
                   : ListView(
-                      children: _comments
-                          .map(
-                            (comment) => Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    comment.author,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(comment.content),
-                                  for (final reply in comment.replies)
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        left: 18,
-                                        top: 8,
-                                      ),
-                                      child: Text(
-                                        '${reply.author}: ${reply.content}',
-                                        style: const TextStyle(
-                                          color: AppColors.textMuted,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          )
-                          .toList(),
+                      children: [
+                        for (final comment in _comments)
+                          FeedCommentTile(comment: comment),
+                      ],
                     ),
             ),
             if (_error != null && _comments.isNotEmpty)
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: AppColors.tertiary900),
+                ),
               ),
             Row(
               children: [
