@@ -100,13 +100,14 @@ void main() {
     expect(requests.where((r) => r.method != 'GET'), isEmpty);
   });
 
-  testWidgets('a rejected token ends the session and shows public posts', (
+  testWidgets('a rejected token ends the session and asks to sign in', (
     tester,
   ) async {
     rejectToken = true;
     final auth = await openFeed(tester);
 
     expect(auth.isSignedIn, isFalse);
-    expect(find.text('Progress update'), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.textContaining('Sesi kamu udah habis.'), findsOneWidget);
   });
 }

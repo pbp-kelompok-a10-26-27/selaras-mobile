@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../constants/app_colors.dart';
 import 'motion.dart';
 
 enum BannerTone { error, info }
@@ -79,6 +79,8 @@ void showToast(
   required String title,
   required String message,
   ToastType type = ToastType.success,
+  String? actionLabel,
+  VoidCallback? onAction,
 }) {
   final (IconData icon, Color accent) = switch (type) {
     ToastType.success => (LucideIcons.circleCheck, AppColors.primary600),
@@ -90,7 +92,17 @@ void showToast(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        duration: const Duration(seconds: 4),
+        // Longer when there is something to undo. It still leaves by itself,
+        // which a snack bar with an action would not do by default.
+        duration: Duration(seconds: actionLabel == null ? 4 : 6),
+        persist: false,
+        action: actionLabel == null
+            ? null
+            : SnackBarAction(
+                label: actionLabel,
+                textColor: AppColors.secondary600,
+                onPressed: () => onAction?.call(),
+              ),
         backgroundColor: AppColors.neutral50,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),

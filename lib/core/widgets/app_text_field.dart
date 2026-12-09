@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../constants/app_colors.dart';
 
-/// The website's input: rounded outline, leading icon, floating label and, for
+/// The SELARAS input: rounded outline, leading icon, floating label and, for
 /// passwords, an animated show/hide toggle.
-class AuthTextField extends StatefulWidget {
+class AppTextField extends StatefulWidget {
   final TextEditingController controller;
   final String label;
   final IconData icon;
@@ -19,7 +19,16 @@ class AuthTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final VoidCallback? onSubmitted;
 
-  const AuthTextField({
+  /// Stops typing at this length.
+  final int? maxLength;
+
+  /// Whether [maxLength] is shown as a counter.
+  final bool showCounter;
+  final int maxLines;
+  final String? helperText;
+  final TextCapitalization textCapitalization;
+
+  const AppTextField({
     super.key,
     required this.controller,
     required this.label,
@@ -33,13 +42,18 @@ class AuthTextField extends StatefulWidget {
     this.autofillHints,
     this.onChanged,
     this.onSubmitted,
+    this.maxLength,
+    this.showCounter = true,
+    this.maxLines = 1,
+    this.helperText,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   @override
-  State<AuthTextField> createState() => _AuthTextFieldState();
+  State<AppTextField> createState() => _AppTextFieldState();
 }
 
-class _AuthTextFieldState extends State<AuthTextField> {
+class _AppTextFieldState extends State<AppTextField> {
   bool _visible = false;
 
   static OutlineInputBorder _border(Color color, [double width = 1]) =>
@@ -58,6 +72,11 @@ class _AuthTextFieldState extends State<AuthTextField> {
       enabled: widget.enabled,
       obscureText: widget.isPassword && !_visible,
       keyboardType: widget.keyboardType,
+      textCapitalization: widget.textCapitalization,
+      maxLength: widget.maxLength,
+      // A password field cannot be more than one line
+      maxLines: widget.isPassword ? 1 : widget.maxLines,
+      minLines: 1,
       textInputAction: widget.textInputAction,
       autofillHints: widget.enabled ? widget.autofillHints : null,
       autocorrect: false,
@@ -73,6 +92,10 @@ class _AuthTextFieldState extends State<AuthTextField> {
         labelText: widget.label,
         errorText: widget.errorText,
         errorMaxLines: 4,
+        helperText: widget.helperText,
+        helperMaxLines: 3,
+        counterText: widget.showCounter ? null : '',
+        alignLabelWithHint: true,
         filled: true,
         fillColor: AppColors.neutral50,
         // The side padding also keeps the floating label clear of the corner

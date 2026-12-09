@@ -540,7 +540,7 @@ void main() {
       expect(posts, 1);
       expect(auth.status, AuthStatus.signedOut);
       expect(detailTokens, ['Token token-1', null]);
-      expect(find.textContaining('Sesi kamu sudah berakhir.'), findsOneWidget);
+      expect(find.textContaining('Sesi kamu udah habis.'), findsOneWidget);
       privateStats.complete(jsonResponse({'read': 99, 'mine': 90}));
       await tester.pageBack();
       await tester.pumpAndSettle();

@@ -3,17 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:selaras_mobile/core/network/api_check.dart';
+import 'package:selaras_mobile/core/widgets/app_button.dart';
 import 'package:selaras_mobile/features/accounts/data/session_store.dart';
 import 'package:selaras_mobile/features/accounts/state/auth_controller.dart';
-import 'package:selaras_mobile/features/accounts/widgets/auth_button.dart';
 import 'package:selaras_mobile/main.dart';
 
 import 'support/fake_backend.dart';
 
-const home = 'Welcome to SELARAS Mobile';
+const home = 'Akses cepat';
 
 Finder field(String key) => find.byKey(Key(key));
-Finder button(String label) => find.widgetWithText(AuthButton, label);
+Finder button(String label) => find.widgetWithText(AppButton, label);
 
 Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -25,8 +25,11 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
 Future<void> openAccount(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Open navigation menu'));
   await tester.pumpAndSettle();
-  await tapAndSettle(tester, find.text('My Account'));
+  await tapAndSettle(tester, find.text('Akun Saya'));
 }
+
+Future<void> openSettings(WidgetTester tester) =>
+    tapAndSettle(tester, find.text('Pengaturan'));
 
 void main() {
   late FakeBackend backend;
@@ -50,8 +53,11 @@ void main() {
       expect(backend.bodyOf(0)['username'], 'steven');
       expect(auth.isSignedIn, isTrue);
       expect(find.text(home), findsOneWidget);
-      expect(find.text('Signed in as steven'), findsOneWidget);
-      expect(find.text('Berhasil masuk'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^(Pagi|Siang|Sore|Malam), steven!')),
+        findsOneWidget,
+      );
+      expect(find.text('Kamu udah masuk'), findsOneWidget);
     });
 
     testWidgets('checks the fields before calling the server', (tester) async {
@@ -90,7 +96,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Tidak bisa terhubung'), findsOneWidget);
+      expect(find.textContaining('Nggak bisa nyambung'), findsOneWidget);
     });
 
     testWidgets('can show and hide the password', (tester) async {
@@ -113,20 +119,23 @@ void main() {
       await tapAndSettle(tester, find.text('Jelajahi dulu tanpa akun'));
 
       expect(auth.status, AuthStatus.guest);
-      expect(find.text('Browsing as a guest'), findsOneWidget);
+      expect(find.text('Masuk biar progresmu kesimpan'), findsOneWidget);
 
       // A guest can still sign in later and lands back home
-      await tapAndSettle(tester, find.text('Login'));
+      await tapAndSettle(tester, find.text('Masuk'));
       expect(find.text('Jelajahi dulu tanpa akun'), findsNothing);
       await tester.enterText(field('login-username'), 'steven');
       await tester.enterText(field('login-password'), backend.password);
       await tapAndSettle(tester, button('Masuk'));
-      expect(find.text('Signed in as steven'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^(Pagi|Siang|Sore|Malam), steven!')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('explains an expired session', (tester) async {
       await pumpApp(tester, backend: backend, session: savedSession('expired'));
-      expect(find.textContaining('Sesi kamu sudah berakhir'), findsOneWidget);
+      expect(find.textContaining('Sesi kamu udah habis'), findsOneWidget);
     });
 
     testWidgets('a stored session opens home directly', (tester) async {
@@ -175,7 +184,7 @@ void main() {
       });
       expect(auth.isSignedIn, isTrue);
       expect(find.text(home), findsOneWidget);
-      expect(find.text('Akun berhasil dibuat'), findsOneWidget);
+      expect(find.text('Yeay, akunmu udah jadi!'), findsOneWidget);
     });
 
     testWidgets('puts server errors on their fields', (tester) async {
@@ -256,12 +265,13 @@ void main() {
         session: savedSession(),
       );
       await openAccount(tester);
-      expect(find.text('@steven'), findsOneWidget);
+      expect(find.text('@steven'), findsWidgets);
       expect(find.text('steven@example.com'), findsOneWidget);
+      await openSettings(tester);
       expect(find.text('1 November 2026'), findsOneWidget);
 
-      await tapAndSettle(tester, button('Ganti kata sandi'));
-      AuthButton save() => tester.widget(button('Simpan kata sandi'));
+      await tapAndSettle(tester, find.text('Ganti kata sandi'));
+      AppButton save() => tester.widget(button('Simpan kata sandi'));
       expect(save().onPressed, isNull);
 
       await tester.enterText(field('change-current'), 'salah');
@@ -275,11 +285,11 @@ void main() {
 
       await tester.enterText(field('change-current'), backend.password);
       await tapAndSettle(tester, button('Simpan kata sandi'));
-      expect(find.text('Kata sandi berhasil diganti'), findsOneWidget);
+      expect(find.text('Sip, kata sandimu udah diganti'), findsOneWidget);
       expect(auth.token, 'token-2');
 
       await tapAndSettle(tester, button('Selesai'));
-      expect(find.text('@steven'), findsOneWidget);
+      expect(find.text('@steven'), findsWidgets);
     });
 
     testWidgets('a revoked token during a change returns to sign in', (
@@ -287,7 +297,8 @@ void main() {
     ) async {
       await pumpApp(tester, backend: backend, session: savedSession());
       await openAccount(tester);
-      await tapAndSettle(tester, button('Ganti kata sandi'));
+      await openSettings(tester);
+      await tapAndSettle(tester, find.text('Ganti kata sandi'));
       backend.token = 'revoked-elsewhere';
 
       await tester.enterText(field('change-current'), 'x');
@@ -295,7 +306,7 @@ void main() {
       await tester.enterText(field('change-confirm'), 'Daun-baru-2026');
       await tapAndSettle(tester, button('Simpan kata sandi'));
 
-      expect(find.textContaining('Sesi kamu sudah berakhir'), findsOneWidget);
+      expect(find.textContaining('Sesi kamu udah habis'), findsOneWidget);
     });
 
     testWidgets('logs out after confirming', (tester) async {
@@ -305,24 +316,19 @@ void main() {
         session: savedSession(),
       );
       await openAccount(tester);
+      await openSettings(tester);
 
       await tapAndSettle(tester, button('Keluar'));
-      await tapAndSettle(tester, find.text('Batal'));
+      expect(find.text('Mau keluar dulu?'), findsOneWidget);
+      await tapAndSettle(tester, button('Nggak jadi'));
       expect(auth.isSignedIn, isTrue);
 
       await tapAndSettle(tester, button('Keluar'));
-      await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Keluar'));
+      await tapAndSettle(tester, button('Ya, keluar'));
       expect(auth.status, AuthStatus.signedOut);
       expect(backend.paths.last, 'POST logout/');
       expect(find.text('Selamat datang lagi!'), findsOneWidget);
-      expect(find.text('Kamu sudah keluar'), findsOneWidget);
-    });
-
-    testWidgets('logs out from the home card', (tester) async {
-      await pumpApp(tester, backend: backend, session: savedSession());
-      await tapAndSettle(tester, find.text('Logout'));
-      await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Keluar'));
-      expect(find.text('Selamat datang lagi!'), findsOneWidget);
+      expect(find.text('Kamu udah keluar'), findsOneWidget);
     });
 
     testWidgets('logs out from the drawer', (tester) async {
@@ -330,10 +336,13 @@ void main() {
       await openAccount(tester);
       await tester.tap(find.byTooltip('Open navigation menu'));
       await tester.pumpAndSettle();
-      expect(find.text('Hi, steven'), findsOneWidget);
+      expect(find.text('Hai, steven'), findsOneWidget);
 
-      await tapAndSettle(tester, find.text('Log out'));
-      await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Keluar'));
+      await tapAndSettle(
+        tester,
+        find.descendant(of: find.byType(Drawer), matching: find.text('Keluar')),
+      );
+      await tapAndSettle(tester, button('Ya, keluar'));
       expect(find.text('Selamat datang lagi!'), findsOneWidget);
     });
 
@@ -346,19 +355,6 @@ void main() {
       expect(find.text('Halo, salam kenal!'), findsOneWidget);
       await tapAndSettle(tester, find.widgetWithText(TextButton, 'Masuk'));
       expect(find.text('Selamat datang lagi!'), findsOneWidget);
-    });
-
-    testWidgets('module checks send the token once signed in', (tester) async {
-      final sent = <String?>[];
-      ApiCheck.clientFactory = () => MockClient((request) async {
-        sent.add(request.headers['Authorization']);
-        return jsonResponse({'detail': 'admins only'}, 403);
-      });
-      await pumpApp(tester, backend: backend, session: savedSession());
-      await tapAndSettle(tester, find.text('Dashboard'));
-
-      expect(sent, contains('Token token-1'));
-      expect(find.textContaining('has no access'), findsOneWidget);
     });
   });
 

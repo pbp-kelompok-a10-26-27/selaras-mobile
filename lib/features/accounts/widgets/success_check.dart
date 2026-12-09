@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
-import 'motion.dart';
+import '../../../core/widgets/motion.dart';
 
 /// "All done" mark: the ring draws in, then the tick, then leaves pop out.
 class SuccessCheck extends StatefulWidget {

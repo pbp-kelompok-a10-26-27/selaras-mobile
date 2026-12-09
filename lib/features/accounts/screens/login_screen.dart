@@ -7,11 +7,12 @@ import '../../../core/navigation/route_names.dart';
 import '../state/auth_controller.dart';
 import '../state/auth_scope.dart';
 import '../utils/validators.dart';
-import '../widgets/auth_button.dart';
+import '../../../core/widgets/app_button.dart';
+import '../widgets/auth_switch_link.dart';
 import '../widgets/auth_scaffold.dart';
-import '../widgets/auth_text_field.dart';
-import '../widgets/feedback.dart';
-import '../widgets/motion.dart';
+import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/feedback.dart';
+import '../../../core/widgets/motion.dart';
 import 'auth_form_mixin.dart';
 
 /// Argument telling the register page it was opened from the sign-in page.
@@ -61,8 +62,8 @@ class _LoginScreenState extends State<LoginScreen> with AuthFormMixin {
     navigator.popUntil((route) => route.isFirst);
     showToast(
       messenger,
-      title: 'Berhasil masuk',
-      message: 'Selamat datang lagi, ${auth.user?.name ?? ''}!',
+      title: 'Kamu udah masuk',
+      message: 'Senang ketemu lagi, ${auth.user?.name ?? ''}!',
     );
   }
 
@@ -95,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> with AuthFormMixin {
               trigger: rejections,
               child: Column(
                 children: [
-                  AuthTextField(
+                  AppTextField(
                     key: const Key('login-username'),
                     controller: _username,
                     label: 'Username',
@@ -106,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> with AuthFormMixin {
                     onChanged: (_) => clearError('username'),
                   ),
                   const SizedBox(height: 18),
-                  AuthTextField(
+                  AppTextField(
                     key: const Key('login-password'),
                     controller: _password,
                     label: 'Kata sandi',
@@ -141,7 +142,7 @@ class _LoginScreenState extends State<LoginScreen> with AuthFormMixin {
               ),
             ),
             const SizedBox(height: 6),
-            AuthButton(
+            AppButton(
               label: 'Masuk',
               iconRight: LucideIcons.arrowRight,
               loading: submitting,

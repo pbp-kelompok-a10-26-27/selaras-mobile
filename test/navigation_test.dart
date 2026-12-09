@@ -10,14 +10,13 @@ import 'support/fake_backend.dart';
 
 /// Drawer label -> the page title it opens.
 const modules = {
-  'My Account': 'My Account',
+  'Akun Saya': 'Akun',
   'Articles & Education': 'Articles & Education',
   'Green Challenges': 'Green Challenges',
   'Community Feed': 'Community Feed',
   'Green Donations': 'Green Donations',
-  'Help Desk': 'Help Desk',
-  'Notifications': 'Notifications',
-  'Admin Dashboard': 'Admin Dashboard',
+  'Pusat Bantuan': 'Bantuan',
+  'Notifikasi': 'Notifikasi',
 };
 
 Finder get _appBarTitle =>
@@ -87,7 +86,12 @@ void main() {
 
     for (final entry in modules.entries) {
       await _openDrawer(tester);
-      await tester.tap(find.text(entry.key));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Drawer),
+          matching: find.text(entry.key),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(
@@ -101,36 +105,28 @@ void main() {
       if (entry.key == 'Articles & Education') {
         expect(find.byType(TextField), findsOneWidget);
       }
-      // Finished modules have their own content; the rest are checkpoints.
-      const finished = {
-        'My Account',
-        'Articles & Education',
-        'Green Challenges',
-        'Community Feed',
-        'Green Donations',
-      };
-      if (!finished.contains(entry.key)) {
-        expect(find.text('API checkpoint'), findsOneWidget);
-      }
     }
   });
 
   testWidgets('every module page opens from the home grid', (tester) async {
     await _pumpApp(tester);
-    // Grid labels differ slightly from the page titles
+    // Shortcut labels differ slightly from the page titles
     const cards = {
-      'Account': 'My Account',
-      'Articles': 'Articles & Education',
-      'Challenges': 'Green Challenges',
+      'Akun': 'Akun',
+      'Artikel': 'Articles & Education',
+      'Challenge': 'Green Challenges',
       'Feed': 'Community Feed',
-      'Donations': 'Green Donations',
-      'Help Desk': 'Help Desk',
-      'Notifications': 'Notifications',
-      'Dashboard': 'Admin Dashboard',
+      'Donasi': 'Green Donations',
+      'Bantuan': 'Bantuan',
     };
 
     for (final card in cards.entries) {
-      await tester.tap(find.text(card.key).first);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('shortcuts')),
+          matching: find.text(card.key),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(
         find.descendant(
@@ -143,7 +139,7 @@ void main() {
 
       // Back to Home for the next card
       await _systemBack(tester);
-      expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
+      expect(find.text('Akses cepat'), findsOneWidget);
     }
   });
 
@@ -157,19 +153,16 @@ void main() {
     await tester.pumpAndSettle();
 
     await _openDrawer(tester);
-    await tester.tap(find.text('Help Desk'));
+    await tester.tap(find.text('Pusat Bantuan'));
     await tester.pumpAndSettle();
     expect(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.text('Help Desk'),
-      ),
+      find.descendant(of: find.byType(AppBar), matching: find.text('Bantuan')),
       findsOneWidget,
     );
 
     // One back press returns to Home, not to Articles
     await _systemBack(tester);
-    expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
+    expect(find.text('Akses cepat'), findsOneWidget);
   });
 
   testWidgets('drawer Home returns to the home page', (tester) async {
@@ -182,7 +175,7 @@ void main() {
     await _openDrawer(tester);
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
+    expect(find.text('Akses cepat'), findsOneWidget);
   });
 
   testWidgets('tapping the current page in the drawer just closes it', (
@@ -205,17 +198,6 @@ void main() {
 
     expect(_appBarTitle, findsOneWidget);
     await _systemBack(tester);
-    expect(find.text('Welcome to SELARAS Mobile'), findsOneWidget);
-  });
-
-  testWidgets('a module page shows the endpoint check result', (tester) async {
-    await _pumpApp(tester);
-
-    await _openDrawer(tester);
-    await tester.tap(find.text('Notifications').last);
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('/api/v1/notifications/'), findsOneWidget);
-    expect(find.textContaining('DRF is reachable'), findsOneWidget);
+    expect(find.text('Akses cepat'), findsOneWidget);
   });
 }

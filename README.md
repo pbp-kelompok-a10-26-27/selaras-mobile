@@ -62,6 +62,8 @@ Each group member owns and maintains the user interface, state management, and A
 ### 5. Accounts, Help Desk & Core (`lib/features/helpdesk/` & `lib/core/`) — *Steven Dyanizha Ananda*
 * **Authentication & Profile:** User registration, login, logout, password change and reset, with the API token kept in secure storage.
 * **Help Desk:** Support ticket submission with severity categorization, FAQ access, and ticket response tracking.
+* **User Dashboard (Beranda):** A profile shortcut, quick access to every feature, things that need attention, followed challenges, recently read articles, suggested reading, donation campaigns and community goals. Guests see the public parts.
+* **Admin Dashboard:** What is waiting and the week's numbers, plus users, help desk tickets, challenges, badges, community goals and feed moderation. Articles and donations are read-only; reviewing and verifying them stays on the website.
 * **Shared Core Infrastructure:** Global navigation drawer, Material 3 theme system, unified API constants, error handling, and CI pipeline.
 
 ---
@@ -93,12 +95,27 @@ Backend endpoints are implemented and live on the `selaras-web` service. Mobile 
 | **Donations** | `GET` | `/api/v1/donations/campaigns/` | Retrieve donation campaigns, fundraising targets, and collected amounts |
 | **Feed** | `GET` | `/api/v1/feed/posts/` | Retrieve community posts, author info, like counts, and comments |
 | **Help Desk** | `GET` | `/api/v1/helpdesk/tickets/` | Retrieve personal support tickets and resolution statuses |
+| **Help Desk** | `POST` | `/api/v1/helpdesk/tickets/` | Open a ticket with priority and screenshots |
+| **Help Desk** | `GET` | `/api/v1/helpdesk/tickets/stats/` | Count tickets per status and priority |
+| **Help Desk** | `GET`, `DELETE` | `/api/v1/helpdesk/tickets/<id>/` | Read or delete one ticket |
+| **Help Desk** | `GET`, `POST` | `/api/v1/helpdesk/tickets/<id>/messages/` | Read and reply to the conversation |
+| **Notifications** | `GET` | `/api/v1/notifications/` | Retrieve the inbox, optionally unread only |
+| **Notifications** | `GET` | `/api/v1/notifications/unread-count/` | Count unread notifications for the bell |
+| **Notifications** | `POST` | `/api/v1/notifications/<id>/read/` | Mark one notification read |
+| **Notifications** | `POST` | `/api/v1/notifications/read-all/` | Mark every notification read |
+| **Home** | `GET` | `/api/v1/dashboard/home/` | The user dashboard; works for guests too |
+| **Admin** | `GET`, `POST`, `PATCH`, `DELETE` | `/api/v1/dashboard/...` | The admin dashboard (admins only) |
 | **Accounts** | `POST` | `/api/v1/accounts/login/` | Exchange credentials for an API token |
 | **Accounts** | `POST` | `/api/v1/accounts/register/` | Register a new account and receive its token |
 | **Accounts** | `POST` | `/api/v1/accounts/logout/` | Revoke the API token |
 | **Accounts** | `GET` | `/api/v1/accounts/me/` | Retrieve the signed-in user's profile |
 | **Accounts** | `POST` | `/api/v1/accounts/password/change/` | Change the password and receive a new token |
 | **Accounts** | `POST` | `/api/v1/accounts/password/reset/` | Email a password reset link |
+| **Accounts** | `PATCH` | `/api/v1/accounts/me/` | Edit name, email and bio |
+| **Accounts** | `GET` | `/api/v1/accounts/me/summary/` | Profile completion, ticket numbers and impact |
+| **Accounts** | `POST` `DELETE` | `/api/v1/accounts/me/avatar/` | Upload or remove the profile photo |
+| **Accounts** | `GET` | `/api/v1/accounts/me/badges/` | Earned and locked badges |
+| **Accounts** | `POST` | `/api/v1/accounts/me/badges/featured/` | Choose the badge shown beside the name |
 
 > **Network Configuration Note:** Local backend runs on `http://127.0.0.1:8000` (or `http://10.0.2.2:8000` when executing inside the Android Emulator). The production backend is accessible at `https://steven-dyanizha-selaras-web.pws.cs.ui.ac.id`.
 

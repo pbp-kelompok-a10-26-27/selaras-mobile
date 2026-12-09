@@ -4,6 +4,7 @@ import '../../features/accounts/state/auth_scope.dart';
 import '../../features/accounts/widgets/logout.dart';
 import '../constants/app_colors.dart';
 import '../navigation/route_names.dart';
+import '../navigation/top_level.dart';
 
 class _DrawerEntry {
   final IconData icon;
@@ -21,7 +22,7 @@ class LeftDrawer extends StatelessWidget {
   static const List<_DrawerEntry> _entries = [
     _DrawerEntry(
       Icons.person_outline,
-      'My Account',
+      'Akun Saya',
       AppRoutes.accounts,
       lead: 'Lead: Steven',
     ),
@@ -51,37 +52,28 @@ class LeftDrawer extends StatelessWidget {
     ),
     _DrawerEntry(
       Icons.support_agent_outlined,
-      'Help Desk',
+      'Pusat Bantuan',
       AppRoutes.helpdesk,
       lead: 'Lead: Steven',
     ),
     _DrawerEntry(
       Icons.notifications_outlined,
-      'Notifications',
+      'Notifikasi',
       AppRoutes.notifications,
     ),
     _DrawerEntry(
       Icons.dashboard_outlined,
-      'Admin Dashboard',
+      'Dashboard Admin',
       AppRoutes.dashboard,
     ),
   ];
 
-  /// Closes the drawer, then opens [route]. Home always stays at the bottom of
-  /// the stack: from Home a module page is pushed on top, and from one module
-  /// to another the page is swapped, so back always returns to Home instead of
-  /// piling up module pages (or leaving the app).
+  /// Closes the drawer, then opens [route].
   void _go(BuildContext context, String route) {
-    final current = ModalRoute.of(context)?.settings.name;
-    final navigator = Navigator.of(context)..pop(); // close the drawer
-    if (current == route) return;
-    if (route == AppRoutes.home) {
-      navigator.popUntil((r) => r.settings.name == AppRoutes.home);
-    } else if (current == AppRoutes.home) {
-      navigator.pushNamed(route);
-    } else {
-      navigator.pushReplacementNamed(route);
-    }
+    // The page's context outlives the drawer's
+    final page = Scaffold.of(context).context;
+    Navigator.of(context).pop();
+    openTopLevel(page, route);
   }
 
   @override
@@ -112,7 +104,7 @@ class LeftDrawer extends StatelessWidget {
                 Text(
                   user == null
                       ? 'Sustainable Habit Platform'
-                      : 'Hi, ${user.name}',
+                      : 'Hai, ${user.name}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 13, color: Colors.white70),
@@ -131,7 +123,10 @@ class LeftDrawer extends StatelessWidget {
             onTap: () => _go(context, AppRoutes.home),
           ),
           const Divider(),
-          for (final entry in _entries)
+          for (final entry in _entries.where(
+            // Only admins have a dashboard to manage
+            (e) => e.route != AppRoutes.dashboard || (user?.isAdmin ?? false),
+          ))
             ListTile(
               leading: Icon(entry.icon, color: AppColors.secondary500),
               title: Text(entry.title),
@@ -147,7 +142,7 @@ class LeftDrawer extends StatelessWidget {
               user == null ? Icons.login : Icons.logout,
               color: AppColors.secondary500,
             ),
-            title: Text(user == null ? 'Sign in' : 'Log out'),
+            title: Text(user == null ? 'Masuk' : 'Keluar'),
             onTap: () {
               // The page's context outlives the drawer's
               final navigator = Navigator.of(context);

@@ -1,14 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../constants/app_colors.dart';
 import 'motion.dart';
 
-enum AuthButtonVariant { secondary, neutral }
+enum AppButtonVariant {
+  /// The main action of a page: filled forest green.
+  primary,
 
-/// The website's button: it shrinks when pressed, sweeps a highlight across on
-/// tap and shows a spinner while work is in progress.
-class AuthButton extends StatefulWidget {
+  /// A second choice: outlined.
+  outline,
+
+  /// A quiet action with no box.
+  ghost,
+
+  /// Something that removes or signs out.
+  danger,
+}
+
+enum AppButtonSize { large, small }
+
+/// The SELARAS pill button: it shrinks when pressed, sweeps a highlight across
+/// on tap and shows a spinner while work is in progress.
+class AppButton extends StatefulWidget {
   final String label;
 
   /// `null` disables the button.
@@ -16,23 +30,29 @@ class AuthButton extends StatefulWidget {
   final IconData? iconLeft;
   final IconData? iconRight;
   final bool loading;
-  final AuthButtonVariant variant;
+  final AppButtonVariant variant;
+  final AppButtonSize size;
 
-  const AuthButton({
+  /// Whether it fills the width available.
+  final bool expand;
+
+  const AppButton({
     super.key,
     required this.label,
     required this.onPressed,
     this.iconLeft,
     this.iconRight,
     this.loading = false,
-    this.variant = AuthButtonVariant.secondary,
+    this.variant = AppButtonVariant.primary,
+    this.size = AppButtonSize.large,
+    this.expand = true,
   });
 
   @override
-  State<AuthButton> createState() => _AuthButtonState();
+  State<AppButton> createState() => _AppButtonState();
 }
 
-class _AuthButtonState extends State<AuthButton>
+class _AppButtonState extends State<AppButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _sweep = AnimationController(
     vsync: this,
@@ -56,9 +76,34 @@ class _AuthButtonState extends State<AuthButton>
 
   @override
   Widget build(BuildContext context) {
-    final dark = widget.variant == AuthButtonVariant.secondary;
-    final foreground = dark ? AppColors.neutral50 : AppColors.secondary800;
-    final radius = BorderRadius.circular(12);
+    final (
+      Color background,
+      Color foreground,
+      Color border,
+    ) = switch (widget.variant) {
+      AppButtonVariant.primary => (
+        AppColors.secondary700,
+        AppColors.neutral50,
+        AppColors.secondary700,
+      ),
+      AppButtonVariant.outline => (
+        AppColors.neutral50,
+        AppColors.secondary800,
+        AppColors.neutral500,
+      ),
+      AppButtonVariant.ghost => (
+        Colors.transparent,
+        AppColors.secondary600,
+        Colors.transparent,
+      ),
+      AppButtonVariant.danger => (
+        AppColors.tertiary200,
+        AppColors.tertiary900,
+        AppColors.tertiary400,
+      ),
+    };
+    final small = widget.size == AppButtonSize.small;
+    final flat = widget.variant == AppButtonVariant.ghost;
 
     return AnimatedScale(
       scale: _pressed && _enabled ? 0.97 : 1,
@@ -68,14 +113,9 @@ class _AuthButtonState extends State<AuthButton>
         opacity: widget.onPressed == null && !widget.loading ? 0.45 : 1,
         duration: const Duration(milliseconds: 200),
         child: Material(
-          color: dark ? AppColors.secondary700 : AppColors.neutral50,
-          elevation: _enabled && !_pressed ? 1.5 : 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: BorderSide(
-              color: dark ? AppColors.secondary700 : AppColors.neutral400,
-            ),
-          ),
+          color: background,
+          elevation: _enabled && !_pressed && !flat ? 1 : 0,
+          shape: StadiumBorder(side: BorderSide(color: border)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: _enabled ? _tap : null,
@@ -85,16 +125,20 @@ class _AuthButtonState extends State<AuthButton>
               children: [
                 Positioned.fill(child: _shimmer()),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: 50,
-                    minWidth: double.infinity,
+                  // 48px keeps even the small button easy to hit
+                  constraints: BoxConstraints(
+                    minHeight: small ? 48 : 52,
+                    minWidth: widget.expand ? double.infinity : 48,
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: small ? 18 : 20,
+                      vertical: 12,
                     ),
                     child: Row(
+                      mainAxisSize: widget.expand
+                          ? MainAxisSize.max
+                          : MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (widget.iconLeft != null) ...[
@@ -106,8 +150,8 @@ class _AuthButtonState extends State<AuthButton>
                             widget.label,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
+                              fontSize: small ? 14 : 15,
+                              fontWeight: FontWeight.w700,
                               color: foreground,
                             ),
                           ),
@@ -173,54 +217,6 @@ class _AuthButtonState extends State<AuthButton>
           );
         },
       ),
-    );
-  }
-}
-
-/// The "Belum punya akun? Daftar sekarang >" style line under a form.
-class AuthSwitchLink extends StatelessWidget {
-  final String prompt;
-  final String action;
-  final VoidCallback? onPressed;
-
-  const AuthSwitchLink({
-    super.key,
-    required this.prompt,
-    required this.action,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          prompt,
-          style: const TextStyle(fontSize: 14, color: AppColors.neutral800),
-        ),
-        TextButton(
-          onPressed: onPressed,
-          style: TextButton.styleFrom(
-            foregroundColor: AppColors.secondary600,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            textStyle: const TextStyle(
-              fontFamily: 'PlusJakartaSans',
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(child: Text(action)),
-              const SizedBox(width: 2),
-              const Icon(Icons.chevron_right, size: 18),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

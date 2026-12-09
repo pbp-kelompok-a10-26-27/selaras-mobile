@@ -7,11 +7,15 @@ class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String changePassword = '/change-password';
   static const String accounts = '/accounts';
+  static const String editProfile = '/accounts/edit';
+  static const String badges = '/accounts/badges';
   static const String articles = '/articles';
   static const String challenges = '/challenges';
   static const String feed = '/feed';
   static const String donations = '/donations';
   static const String helpdesk = '/helpdesk';
+  static const String createTicket = '/helpdesk/new';
+  static const String ticket = '/helpdesk/ticket';
   static const String notifications = '/notifications';
   static const String dashboard = '/dashboard';
 }
