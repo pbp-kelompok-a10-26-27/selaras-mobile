@@ -12,12 +12,15 @@ import '../models/challenge.dart';
 import '../models/check_in_record.dart';
 import '../state/challenge_detail_controller.dart';
 import '../utils/challenge_formatters.dart';
+import '../widgets/todo_checklist_section.dart';
 import '../widgets/badge_medal.dart';
 import '../widgets/challenge_feedback.dart';
 import '../widgets/challenge_status_chip.dart';
 import '../widgets/checkin_form_sheet.dart';
 import '../widgets/leaderboard_section.dart';
 import '../widgets/progress_bar.dart';
+import '../../../core/widgets/app_states.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 /// Full detail screen for a single Green Challenge: description, how it works,
 /// participation/progress panel, daily check-in, reward badge, and leaderboard.
@@ -103,66 +106,18 @@ class _ChallengeDetailScreenState extends State<ChallengeDetailScreen> {
   }
 
   Future<void> _confirmAndLeave(Challenge challenge) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.neutral50,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text(
-          'Keluar dari challenge?',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: AppColors.foreground,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Yakin mau keluar dari “${challenge.title}”?',
-              style: const TextStyle(fontSize: 14, color: AppColors.neutral900),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.tertiary200,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.tertiary300),
-              ),
-              child: const Text(
-                'Semua check-in dan catatanmu di challenge ini akan terhapus '
-                'permanen.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.tertiary900,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton.icon(
-            key: const Key('confirm-leave-challenge'),
-            onPressed: () => Navigator.of(context).pop(true),
-            icon: const Icon(LucideIcons.circleX, size: 15),
-            label: const Text('Ya, keluar'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFC0392B),
-              foregroundColor: Colors.white,
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmSheet(
+      context,
+      title: 'Keluar dari challenge?',
+      message:
+          'Yakin mau keluar dari “${challenge.title}”? Semua check-in dan '
+          'catatanmu di challenge ini akan terhapus permanen.',
+      confirmLabel: 'Ya, keluar',
+      confirmKey: const Key('confirm-leave-challenge'),
+      danger: true,
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _controller.leave();
@@ -257,8 +212,9 @@ class _ChallengeDetailScreenState extends State<ChallengeDetailScreen> {
 
   Widget _buildBody(ChallengeDetail? detail) {
     if (_controller.isLoading && detail == null) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.secondary600),
+      return const SingleChildScrollView(
+        padding: EdgeInsets.all(16),
+        child: AppListSkeleton(height: 140, semanticsLabel: 'Memuat challenge'),
       );
     }
 
@@ -315,6 +271,13 @@ class _ChallengeDetailScreenState extends State<ChallengeDetailScreen> {
                     onLeave: () => _confirmAndLeave(challenge),
                     onCheckIn: () => _openCheckInSheet(detail),
                     onNavigateModule: _navigateToModule,
+                  ),
+                  const SizedBox(height: 16),
+                  TodoChecklistSection(
+                    slug: widget.slug,
+                    joined: detail.isJoined,
+                    api: widget.api,
+                    onChanged: _controller.noteTodoChanged,
                   ),
                   if (detail.isJoined &&
                       challenge.goalType == ChallengeGoalType.checkIn) ...[
@@ -511,9 +474,6 @@ class _ParticipationPanel extends StatelessWidget {
                   backgroundColor: AppColors.secondary700,
                   foregroundColor: AppColors.neutral50,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
                 ),
               ),
             ),
@@ -561,7 +521,7 @@ class _ParticipationPanel extends StatelessWidget {
                         dimension: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: AppColors.neutral50,
                         ),
                       )
                     : const Icon(LucideIcons.circleCheck, size: 17),
@@ -570,9 +530,6 @@ class _ParticipationPanel extends StatelessWidget {
                   backgroundColor: AppColors.primary600,
                   foregroundColor: AppColors.neutral50,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
                 ),
               ),
           ],
@@ -785,9 +742,6 @@ class _ParticipationPanel extends StatelessWidget {
                   backgroundColor: AppColors.secondary700,
                   foregroundColor: AppColors.neutral50,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
                 ),
               ),
           ] else if (!isCompleted &&
@@ -805,9 +759,6 @@ class _ParticipationPanel extends StatelessWidget {
                 backgroundColor: AppColors.secondary700,
                 foregroundColor: AppColors.neutral50,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -830,9 +781,7 @@ class _ParticipationPanel extends StatelessWidget {
                   )
                 : const Icon(LucideIcons.circleX, size: 15),
             label: const Text('Keluar dari challenge'),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFC0392B),
-            ),
+            style: TextButton.styleFrom(foregroundColor: AppColors.tertiary900),
           ),
         ],
       ),

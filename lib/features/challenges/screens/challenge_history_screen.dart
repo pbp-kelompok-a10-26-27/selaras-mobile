@@ -16,8 +16,10 @@ import '../utils/challenge_formatters.dart';
 import '../widgets/badge_medal.dart';
 import '../widgets/challenge_feedback.dart';
 import '../widgets/challenge_status_chip.dart';
+import '../widgets/my_todos_section.dart';
 import '../widgets/progress_bar.dart';
 import 'challenge_detail_screen.dart';
+import '../../../core/widgets/app_states.dart';
 
 /// User's personal challenge history, summary statistics, and badge collection.
 class ChallengeHistoryScreen extends StatefulWidget {
@@ -89,11 +91,13 @@ class _ChallengeHistoryScreenState extends State<ChallengeHistoryScreen> {
     }
   }
 
-  void _openDetail(Challenge challenge) {
+  void _openDetail(Challenge challenge) => _openSlug(challenge.slug, challenge);
+
+  void _openSlug(String slug, [Challenge? challenge]) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ChallengeDetailScreen(
-          slug: challenge.slug,
+          slug: slug,
           initialChallenge: challenge,
           api: widget.api,
           onMutated: () {
@@ -137,8 +141,12 @@ class _ChallengeHistoryScreenState extends State<ChallengeHistoryScreen> {
           final history = _controller.history;
 
           if (_controller.isLoading && history == null) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.secondary600),
+            return const SingleChildScrollView(
+              padding: EdgeInsets.all(16),
+              child: AppListSkeleton(
+                height: 140,
+                semanticsLabel: 'Memuat riwayat',
+              ),
             );
           }
 
@@ -199,6 +207,7 @@ class _ChallengeHistoryScreenState extends State<ChallengeHistoryScreen> {
                         const SizedBox(height: 18),
                         _StatsGrid(stats: history.stats),
                         const SizedBox(height: 22),
+                        MyTodosSection(api: widget.api, onOpen: _openSlug),
                         _BadgesSection(
                           badges: history.userBadges,
                           updatingBadgeId: _controller.updatingBadgeId,
@@ -257,7 +266,7 @@ class _StatsGrid extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: LucideIcons.flame,
-                iconBg: const Color(0xFFFFF7ED),
+                iconBg: AppColors.warningSurface,
                 iconColor: AppColors.orange,
                 label: 'Berjalan',
                 value: ChallengeFormatters.number(stats.totalOngoing),
@@ -609,11 +618,9 @@ class _UserBadgeTile extends StatelessWidget {
                     ),
                     minimumSize: const Size(0, 30),
                     textStyle: const TextStyle(
+                      fontFamily: AppFonts.sans,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                 ),

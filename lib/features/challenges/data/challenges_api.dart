@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/constants/api_endpoints.dart';
 import '../models/challenge.dart';
+import '../models/challenge_todo.dart';
 import '../models/challenge_history.dart';
 import '../models/community_goal.dart';
 import '../models/weather_advice.dart';
@@ -49,7 +50,7 @@ class ChallengesApi {
       'Server memberi jawaban yang tidak dikenali. Coba lagi sebentar lagi.';
 
   /// Default client factory used when none is passed to [ChallengesApi].
-  /// Tests may override this (like `ApiCheck.clientFactory`) to stay offline.
+  /// Tests may override this to stay offline.
   static http.Client Function() defaultClientFactory = http.Client.new;
 
   /// Injectable client factory so tests can supply a `MockClient`.
@@ -133,6 +134,41 @@ class ChallengesApi {
       body: {'notes': notes.trim()},
     );
     return _parseObject(data, CheckInSubmissionResult.fromJson);
+  }
+
+  /// The checklist of a challenge, with the user's ticks when signed in.
+  Future<TodoList> getTodos(String slug, {String? token}) async {
+    final data = await _send(
+      'GET',
+      Uri.parse(ApiEndpoints.challengeTodos(slug)),
+      token: token,
+    );
+    return _parseObject(data, TodoList.fromJson);
+  }
+
+  /// Ticks ([done] true) or unticks one step of a challenge's checklist.
+  Future<TodoTickResult> setTodo(
+    String slug,
+    int todoId, {
+    required bool done,
+    required String token,
+  }) async {
+    final data = await _send(
+      done ? 'POST' : 'DELETE',
+      Uri.parse(ApiEndpoints.challengeTodo(slug, todoId)),
+      token: token,
+    );
+    return _parseObject(data, TodoTickResult.fromJson);
+  }
+
+  /// Joined challenges that have a checklist, with how far along each is.
+  Future<List<MyTodoChallenge>> getMyTodos({required String token}) async {
+    final data = await _send(
+      'GET',
+      Uri.parse(ApiEndpoints.myTodos),
+      token: token,
+    );
+    return _parseList(_extractList(data), MyTodoChallenge.fromJson);
   }
 
   /// Fetches the authenticated user's challenge history, stats, and badges.
