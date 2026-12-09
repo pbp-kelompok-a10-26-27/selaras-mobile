@@ -20,6 +20,15 @@
 
 </div>
 
+> [Link Figma](https://www.figma.com/design/ehFwOVTAobEXuoefdRIzAf/SELARAS?m=auto&t=sxvETIX5yQbqtG7z-6) |
+> [Link SELARAS Mobile App Video Demo](https://drive.google.com/file/d/1sujB1XMQ8gvAp0vu12qVYcy5Jrxwrk9z/view?usp=sharing)
+
+
+
+https://github.com/user-attachments/assets/fe3b1ffe-786c-4e5e-874c-342e49ef53db
+
+
+
 SELARAS Mobile is a cross-platform app that guides people through everyday eco-friendly habits:
 read short guides, join challenges and tick off their steps, share progress with the community,
 fund local green initiatives and get help when stuck. It is the mobile client of the
