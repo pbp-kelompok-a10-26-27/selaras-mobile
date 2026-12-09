@@ -20,6 +20,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  # Same Flutter as ci.yml; bump both together when the project upgrades.
+  FLUTTER_VERSION: '3.47.9'
   # The app talks to this backend. Override with the repository variable API_BASE_URL.
   API_BASE_URL: ${{ vars.API_BASE_URL || 'https://steven-dyanizha-selaras-web.pws.cs.ui.ac.id' }}
 
@@ -44,6 +46,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: 'stable'
           cache: true
 
