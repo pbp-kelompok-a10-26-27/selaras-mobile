@@ -64,7 +64,7 @@ Each group member owns and maintains the user interface, state management, and A
 * **Help Desk:** Support ticket submission with severity categorization, FAQ access, and ticket response tracking.
 * **User Dashboard (Beranda):** A profile shortcut, quick access to every feature, things that need attention, followed challenges, recently read articles, suggested reading, donation campaigns and community goals. Guests see the public parts.
 * **Admin Dashboard:** What is waiting and the week's numbers, plus users, help desk tickets, challenges, badges, community goals and feed moderation. Articles and donations are read-only; reviewing and verifying them stays on the website.
-* **Shared Core Infrastructure:** Global navigation drawer, Material 3 theme system, unified API constants, error handling, and CI pipeline.
+* **Shared Core Infrastructure:** Bottom navigation, Beranda global search, Material 3 theme system, unified API constants, error handling, and CI pipeline.
 
 ---
 

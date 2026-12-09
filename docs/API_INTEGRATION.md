@@ -123,7 +123,7 @@ All paths are under `/api/v1/challenges/`. Endpoints marked with *Token* require
         "content": "Completed my 5th consecutive day of cycling to university!",
         "image_url": null,
         "images": [],
-        "author": {"id": "user-id", "name": "Steven"},
+        "author": {"id": "user-id", "name": "Steven", "username": "steven", "avatar_url": ""},
         "challenge": null,
         "like_count": 12,
         "comment_count": 3,
@@ -195,3 +195,16 @@ Everything under `/api/v1/dashboard/` apart from `home/` needs an admin's token 
 | `feeds/posts/`, `feeds/comments/` (and `<id>/`) | `GET`; `DELETE` with an optional `reason` |
 
 Refusals such as deleting a badge someone holds are `409` with a `detail` the app shows as it is.
+
+## Personalisation, search and trending
+* `GET /api/v1/accounts/personalization/options/` (public): `genders`, `age_groups`, `professions` (`value`/`label`) and curated `interests` (`slug`/`name`).
+* `PATCH /api/v1/accounts/me/personalization/`: any of `gender`, `age_group`, `profession`, `interests` (slugs); an empty body is "skip". Both mark the user `personalized`. The user payload gained `gender`, `age_group`, `profession`, `interests`, `personalized`.
+* `GET /api/v1/dashboard/search/?q=` (public): `{articles: [{slug,title,category}], challenges: [{slug,title,days_left}]}`; under 2 characters returns empty lists.
+* `GET /api/v1/dashboard/trending/` (public), also `trending` inside `/dashboard/home/`: `feeds`, `articles`, `challenges`, `campaigns` (top 5 each, last 30 days). Home also carries `personalized`; its `articles` favour the member's interests and age (`age_category` on articles).
+
+## Challenge TODO
+
+* `GET /api/v1/challenges/<slug>/todos/` (public): `{joined, completed, todos:[{id,title,done}], progress:{done,total,percent}}`.
+* `POST` / `DELETE /api/v1/challenges/<slug>/todos/<id>/` (token): tick / untick. Returns `{todo, newly_done, progress, challenge_completed, newly_earned_badge, todos}`. 403 when not joined, 400 when the challenge is not running. Only `newly_done` is celebrated. The last tick completes the challenge and awards its badge; unticking does not undo it.
+* `GET /api/v1/challenges/my-todos/` (token): `{results:[{slug,title,status,end_date,completed,progress,next_todo}]}`, only challenges that have steps.
+
