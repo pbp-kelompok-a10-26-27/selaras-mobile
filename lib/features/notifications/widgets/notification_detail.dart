@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/relative_time.dart';
 import '../../../core/widgets/app_button.dart';
-import '../../accounts/utils/dates.dart';
+import '../../../core/utils/dates.dart';
 import '../models/app_notification.dart';
 import '../utils/notification_target.dart';
 import 'notification_avatar.dart';

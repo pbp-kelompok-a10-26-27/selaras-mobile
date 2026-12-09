@@ -73,6 +73,7 @@ Future<bool> showConfirmSheet(
   required String confirmLabel,
   String cancelLabel = 'Nggak jadi',
   bool danger = false,
+  Key? confirmKey,
 }) async {
   final confirmed = await showAppSheet<bool>(
     context,
@@ -86,6 +87,7 @@ Future<bool> showConfirmSheet(
         ),
         const SizedBox(height: 20),
         AppButton(
+          key: confirmKey,
           label: confirmLabel,
           variant: danger ? AppButtonVariant.danger : AppButtonVariant.primary,
           onPressed: () => Navigator.pop(context, true),

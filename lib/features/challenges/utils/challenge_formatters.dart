@@ -3,6 +3,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
+import '../../../core/utils/dates.dart' as dates;
+import '../../../core/utils/rupiah.dart' as money;
+import '../../../core/utils/rupiah.dart' show groupThousands;
 import '../models/challenge.dart';
 import '../models/challenge_badge.dart';
 
@@ -21,77 +24,18 @@ class BadgeTonePalette {
 
 /// Formatting and visual mapping helpers for the Challenges module.
 class ChallengeFormatters {
-  static const List<String> _monthsShort = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
-  static const List<String> _monthsLong = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-
-  static const List<String> _weekdays = [
-    'Senin',
-    'Selasa',
-    'Rabu',
-    'Kamis',
-    'Jumat',
-    'Sabtu',
-    'Minggu',
-  ];
-
   /// Formats an integer with Indonesian dot thousand separators, e.g. `150.000`.
-  static String number(int value) {
-    final negative = value < 0;
-    final digits = value.abs().toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      final remaining = digits.length - i;
-      if (i > 0 && remaining % 3 == 0) {
-        buffer.write('.');
-      }
-      buffer.write(digits[i]);
-    }
-    return negative ? '-$buffer' : buffer.toString();
-  }
+  static String number(int value) => groupThousands(value);
 
   /// Formats an integer amount as Indonesian Rupiah, e.g. `Rp 50.000`.
-  static String rupiah(int amount) => 'Rp ${number(amount)}';
+  static String rupiah(int amount) => money.rupiah(amount);
 
   /// Formats a date like `5 Des 2026`.
-  static String shortDate(DateTime date) {
-    final local = date.toLocal();
-    return '${local.day} ${_monthsShort[local.month - 1]} ${local.year}';
-  }
+  static String shortDate(DateTime date) => dates.shortDate(date.toLocal());
 
   /// Formats a date like `Sabtu, 5 Desember 2026`.
-  static String fullDateWithWeekday(DateTime date) {
-    final local = date.toLocal();
-    final weekday = _weekdays[local.weekday - 1];
-    return '$weekday, ${local.day} ${_monthsLong[local.month - 1]} '
-        '${local.year}';
-  }
+  static String fullDateWithWeekday(DateTime date) =>
+      dates.dateWithWeekday(date.toLocal());
 
   /// Formats a date range like `1 Des 2026 – 14 Des 2026`.
   static String dateRange(DateTime start, DateTime end) =>
@@ -165,9 +109,9 @@ class ChallengeFormatters {
         foreground: AppColors.tertiary900,
       ),
       BadgeTone.gold => const BadgeTonePalette(
-        background: Color(0xFFFEF3C7),
-        border: Color(0xFFF59E0B),
-        foreground: Color(0xFF92400E),
+        background: AppColors.goldSurface,
+        border: AppColors.gold,
+        foreground: AppColors.goldText,
       ),
     };
   }

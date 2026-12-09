@@ -148,11 +148,7 @@ class ArticleCover extends StatelessWidget {
         AppColors.tertiary100,
         Icons.local_florist_outlined,
       ),
-      2 => (
-        const Color(0xFFCEE5F2),
-        const Color(0xFFEEF7FB),
-        Icons.water_drop_outlined,
-      ),
+      2 => (AppColors.water, AppColors.waterSurface, Icons.water_drop_outlined),
       3 => (
         AppColors.secondary200,
         AppColors.secondary50,

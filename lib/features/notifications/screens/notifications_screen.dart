@@ -15,7 +15,6 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/app_states.dart';
 import '../../../core/widgets/feedback.dart';
-import '../../../core/widgets/left_drawer.dart';
 import '../../../core/widgets/motion.dart';
 import '../../accounts/state/auth_scope.dart';
 import '../models/app_notification.dart';
@@ -133,15 +132,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     const bottomNav = AppBottomNav(current: AppTab.notifications);
-    final appBar = AppBar(
-      title: const Text('Notifikasi'),
-      backgroundColor: AppColors.secondary700,
-    );
+    final appBar = AppBar(title: const Text('Notifikasi'));
 
     if (AuthScope.of(context).user == null) {
       return Scaffold(
         appBar: appBar,
-        drawer: const LeftDrawer(),
         bottomNavigationBar: bottomNav,
         body: _signedOut(),
       );
@@ -153,7 +148,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _wide = Breakpoints.isWide(constraints.maxWidth);
         return Scaffold(
           appBar: appBar,
-          drawer: const LeftDrawer(),
           bottomNavigationBar: bottomNav,
           body: ListenableBuilder(
             listenable: inbox,

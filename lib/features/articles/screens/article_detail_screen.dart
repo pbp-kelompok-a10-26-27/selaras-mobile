@@ -11,6 +11,7 @@ import '../state/reader_progress.dart';
 import '../widgets/article_card.dart';
 import '../widgets/article_admin_list.dart';
 import '../widgets/article_theme.dart';
+import '../../../core/widgets/app_states.dart';
 
 class ArticleDetailScreen extends StatefulWidget {
   final String slug;
@@ -195,9 +196,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ArticleTheme(builder: _build);
-
-  Widget _build(BuildContext context) {
+  Widget build(BuildContext context) {
     final article = _article;
     final error = _error;
     return PopScope(
@@ -217,19 +216,18 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
                         listenable: widget.progress,
                         builder: (_, _) => _reader(context, article),
                       ),
-                      (_, final String error) => ListView(
-                        shrinkWrap: true,
-                        padding: const EdgeInsets.all(24),
-                        children: [
-                          Text(error, textAlign: TextAlign.center),
-                          TextButton(
-                            onPressed: _load,
-                            child: const Text('Coba lagi'),
-                          ),
-                        ],
+                      (_, final String error) => SingleChildScrollView(
+                        child: AppMessageState.error(
+                          message: error,
+                          onRetry: _load,
+                        ),
                       ),
-                      _ => const CircularProgressIndicator(
-                        semanticsLabel: 'Memuat artikel',
+                      _ => const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: AppListSkeleton(
+                          height: 160,
+                          semanticsLabel: 'Memuat artikel',
+                        ),
                       ),
                     },
             ),

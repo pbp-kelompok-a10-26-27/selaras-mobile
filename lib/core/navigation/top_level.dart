@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'route_names.dart';
 
-/// Opens a top-level page from the drawer or the bottom bar. Home always stays
+/// Opens a top-level page from Beranda or the bottom bar. Home always stays
 /// at the bottom of the stack: from Home a page is pushed on top, and from one
 /// page to another it is swapped, so back always returns to Home instead of
 /// piling up pages (or leaving the app).

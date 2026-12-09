@@ -184,7 +184,6 @@ class _AdminTicketScreenState extends State<AdminTicketScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('#${widget.ticketId.split('-').first.toUpperCase()}'),
-        backgroundColor: AppColors.secondary700,
         actions: [
           IconButton(
             tooltip: 'Hapus tiket',

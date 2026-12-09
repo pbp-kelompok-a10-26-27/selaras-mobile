@@ -215,10 +215,7 @@ class _CreateTicketScreenState extends State<CreateTicketScreen>
         if (!didPop && !submitting) _leave();
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Tiket baru'),
-          backgroundColor: AppColors.secondary700,
-        ),
+        appBar: AppBar(title: const Text('Tiket baru')),
         body: SafeArea(
           child: Column(
             children: [

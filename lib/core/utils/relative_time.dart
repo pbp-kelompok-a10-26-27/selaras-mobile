@@ -1,4 +1,4 @@
-import '../../features/accounts/utils/dates.dart';
+import 'dates.dart';
 
 /// "5 menit lalu", falling back to the date after a week.
 String relativeTime(DateTime time, {DateTime? now}) {

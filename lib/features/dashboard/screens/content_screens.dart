@@ -1,5 +1,5 @@
-/// Articles and donation campaigns. Reviewing and verifying them stays on the
-/// website, which is where the API leaves it.
+/// Articles and donation campaigns. Articles can be reviewed in the app;
+/// verifying donations stays on the website, which is where the API leaves it.
 library;
 
 import 'package:flutter/material.dart';
@@ -13,77 +13,117 @@ import '../../../core/widgets/feedback.dart';
 import '../models/admin_models.dart';
 import '../widgets/admin_list.dart';
 import '../widgets/admin_widgets.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../accounts/state/auth_scope.dart';
+import '../../articles/data/article_api.dart';
+import '../../articles/screens/article_review_screen.dart';
+import '../../articles/state/reader_progress.dart';
 
-class ArticlesScreen extends StatelessWidget {
+class ArticlesScreen extends StatefulWidget {
   /// Preselects a status, e.g. `PENDING`.
   final String status;
 
   const ArticlesScreen({super.key, this.status = ''});
 
   @override
+  State<ArticlesScreen> createState() => _ArticlesScreenState();
+}
+
+class _ArticlesScreenState extends State<ArticlesScreen> {
+  /// Bumped after reviewing, so the list reloads.
+  int _revision = 0;
+
+  Future<void> _review() async {
+    const api = ArticleApi();
+    final progress = ReaderProgress(api, AuthScope.of(context));
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            ArticleReviewScreen(api: api, progress: progress, onChanged: () {}),
+      ),
+    );
+    progress.dispose();
+    if (mounted) setState(() => _revision++);
+  }
+
+  Widget _list() => AdminList<AdminArticle>(
+    key: ValueKey(_revision),
+    path: 'articles/',
+    read: AdminArticle.fromJson,
+    initialQuery: {if (widget.status.isNotEmpty) 'status': widget.status},
+    searchHint: 'Cari judul atau penulis',
+    metrics: const [
+      AdminMetricSpec('total', 'Total artikel'),
+      AdminMetricSpec('published', 'Terbit'),
+      AdminMetricSpec('pending', 'Antre direview'),
+      AdminMetricSpec('drafts', 'Masih draf'),
+    ],
+    filters: [
+      AdminFilter.any('status', 'Status', const {
+        'PENDING': 'Menunggu',
+        'PUBLISHED': 'Terbit',
+        'REJECTED': 'Ditolak',
+        'DRAFT': 'Draf',
+      }),
+    ],
+    item: (context, article, _) => AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AdminPill(
+            switch (article.status) {
+              'PUBLISHED' => LucideIcons.circleCheck,
+              'PENDING' => LucideIcons.clock,
+              'REJECTED' => LucideIcons.circleX,
+              _ => LucideIcons.pencil,
+            },
+            article.statusLabel,
+            tint: switch (article.status) {
+              'PUBLISHED' => AppColors.primary200,
+              'PENDING' => AppColors.tertiary200,
+              'REJECTED' => AppColors.tertiary300,
+              _ => AppColors.neutral400,
+            },
+          ),
+          const SizedBox(height: 8),
+          Text(article.title, style: adminTitle),
+          Text(
+            '${article.author} · ${article.category} · '
+            '${article.reads} dibaca',
+            style: adminMeta,
+          ),
+          if (article.summary.isNotEmpty)
+            Text(
+              article.summary,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: adminMeta,
+            ),
+          if (article.reviewNote.isNotEmpty)
+            Text('Catatan: ${article.reviewNote}', style: adminMeta),
+        ],
+      ),
+    ),
+  );
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Artikel'),
-        backgroundColor: AppColors.secondary700,
-      ),
-      body: AdminList<AdminArticle>(
-        path: 'articles/',
-        read: AdminArticle.fromJson,
-        initialQuery: {if (status.isNotEmpty) 'status': status},
-        searchHint: 'Cari judul atau penulis',
-        metrics: const [
-          AdminMetricSpec('total', 'Total artikel'),
-          AdminMetricSpec('published', 'Terbit'),
-          AdminMetricSpec('pending', 'Antre direview'),
-          AdminMetricSpec('drafts', 'Masih draf'),
-        ],
-        filters: [
-          AdminFilter.any('status', 'Status', const {
-            'PENDING': 'Menunggu',
-            'PUBLISHED': 'Terbit',
-            'REJECTED': 'Ditolak',
-            'DRAFT': 'Draf',
-          }),
-        ],
-        item: (context, article, _) => AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AdminPill(
-                switch (article.status) {
-                  'PUBLISHED' => LucideIcons.circleCheck,
-                  'PENDING' => LucideIcons.clock,
-                  'REJECTED' => LucideIcons.circleX,
-                  _ => LucideIcons.pencil,
-                },
-                article.statusLabel,
-                tint: switch (article.status) {
-                  'PUBLISHED' => AppColors.primary200,
-                  'PENDING' => AppColors.tertiary200,
-                  'REJECTED' => AppColors.tertiary300,
-                  _ => AppColors.neutral400,
-                },
-              ),
-              const SizedBox(height: 8),
-              Text(article.title, style: adminTitle),
-              Text(
-                '${article.author} · ${article.category} · '
-                '${article.reads} dibaca',
-                style: adminMeta,
-              ),
-              if (article.summary.isNotEmpty)
-                Text(
-                  article.summary,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: adminMeta,
-                ),
-              if (article.reviewNote.isNotEmpty)
-                Text('Catatan: ${article.reviewNote}', style: adminMeta),
-            ],
+      appBar: AppBar(title: const Text('Artikel')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: AppButton(
+              label: 'Review artikel',
+              iconLeft: LucideIcons.clipboardCheck,
+              size: AppButtonSize.small,
+              onPressed: _review,
+            ),
           ),
-        ),
+          Expanded(child: _list()),
+        ],
       ),
     );
   }
@@ -95,10 +135,7 @@ class DonationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Donasi'),
-        backgroundColor: AppColors.secondary700,
-      ),
+      appBar: AppBar(title: const Text('Donasi')),
       body: Column(
         children: [
           const Padding(

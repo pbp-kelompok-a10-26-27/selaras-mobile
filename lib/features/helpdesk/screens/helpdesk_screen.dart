@@ -13,7 +13,6 @@ import '../../../core/widgets/app_bottom_sheet.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_states.dart';
-import '../../../core/widgets/left_drawer.dart';
 import '../../../core/widgets/motion.dart';
 import '../../accounts/state/auth_scope.dart';
 import '../models/ticket.dart';
@@ -155,7 +154,6 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
     if (user == null) {
       return Scaffold(
         appBar: _appBar(),
-        drawer: const LeftDrawer(),
         bottomNavigationBar: bottomNav,
         body: _signedOut(),
       );
@@ -167,7 +165,6 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
         _wide = Breakpoints.isWide(constraints.maxWidth);
         if (!_wide && _selected != null) _carryOver(context);
         return Scaffold(
-          drawer: const LeftDrawer(),
           bottomNavigationBar: bottomNav,
           appBar: _appBar(),
           body: ListenableBuilder(
@@ -212,15 +209,10 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
     });
   }
 
-  AppBar _appBar() => AppBar(
-    title: const Text('Bantuan'),
-    backgroundColor: AppColors.secondary700,
-  );
+  AppBar _appBar() => AppBar(title: const Text('Bantuan'));
 
   Widget _createButton() => FloatingActionButton.extended(
     heroTag: 'create-ticket',
-    backgroundColor: AppColors.secondary700,
-    foregroundColor: AppColors.neutral50,
     onPressed: _create,
     icon: const Icon(LucideIcons.plus),
     label: const Text('Buat tiket'),

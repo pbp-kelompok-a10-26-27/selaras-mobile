@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -69,8 +70,14 @@ class AuthScaffold extends StatelessWidget {
                   padding: wide
                       ? EdgeInsets.symmetric(horizontal: side, vertical: 48)
                       : const EdgeInsets.fromLTRB(22, 26, 22, 26),
-                  child: Align(
-                    // Short forms sit in the middle of the tall wide card
+                  // Short forms sit in the middle of the tall wide card. The card
+                  // is as tall as the form was measured, and on the web text is
+                  // measured a few pixels off, so the form may be taller than
+                  // that: let it be, the card has padding to spare.
+                  child: OverflowBox(
+                    fit: OverflowBoxFit.deferToChild,
+                    minHeight: 0,
+                    maxHeight: double.infinity,
                     alignment: Alignment.center,
                     child: Reveal(
                       delay: const Duration(milliseconds: 120),

@@ -77,6 +77,38 @@ void main() {
     });
   });
 
+  group('loading and error states', () {
+    testWidgets('a list skeleton holds the place of the content', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const AppListSkeleton(count: 2, semanticsLabel: 'Memuat artikel'),
+      );
+
+      expect(find.byType(AppSkeleton), findsNWidgets(2));
+      expect(find.bySemanticsLabel('Memuat artikel'), findsOneWidget);
+    });
+
+    testWidgets('an error says what happened and offers a retry', (
+      tester,
+    ) async {
+      var retries = 0;
+      await _pump(
+        tester,
+        AppMessageState.error(
+          message: 'Server lagi sibuk.',
+          onRetry: () => retries++,
+        ),
+      );
+
+      expect(find.text('Gagal memuat'), findsOneWidget);
+      expect(find.text('Server lagi sibuk.'), findsOneWidget);
+      await tester.tap(find.text('Coba lagi'));
+      expect(retries, 1);
+    });
+  });
+
   group('AppTextField', () {
     testWidgets('counts characters up to its limit', (tester) async {
       final controller = TextEditingController();

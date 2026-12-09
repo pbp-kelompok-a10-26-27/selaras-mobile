@@ -3,21 +3,21 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
 import '../../../core/theme/app_fonts.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/utils/relative_time.dart';
 import '../data/donations_api.dart';
 import '../models/donation_models.dart';
 import '../utils/donation_input.dart';
+import '../../../core/widgets/app_states.dart';
 
 void openDonationLogin(BuildContext context) {
   Navigator.of(context).pushNamed(AppRoutes.login);
 }
 
-String donationDate(BuildContext context, DateTime value) =>
-    MaterialLocalizations.of(context).formatMediumDate(value.toLocal());
+String donationDate(DateTime value) => shortDate(value.toLocal());
 
-String donationTimestamp(BuildContext context, DateTime value) {
-  final time = TimeOfDay.fromDateTime(value.toLocal()).format(context);
-  return '${donationDate(context, value)} · $time';
-}
+String donationTimestamp(DateTime value) =>
+    '${donationDate(value)} · ${clockTime(value.toLocal())}';
 
 class DonationPanel extends StatelessWidget {
   const DonationPanel({
@@ -177,27 +177,15 @@ class _DonationResultsState<T> extends State<DonationResults<T>> {
       final List<Widget> children;
       if (snapshot.connectionState != ConnectionState.done) {
         children = const [
-          DonationPanel(
-            child: Column(
-              children: [
-                CircularProgressIndicator(semanticsLabel: 'Memuat donasi'),
-                SizedBox(height: 12),
-                Text('Memuat data donasi…'),
-              ],
-            ),
-          ),
+          AppListSkeleton(height: 160, semanticsLabel: 'Memuat donasi'),
         ];
       } else if (error != null) {
         children = [
-          DonationNotice(
-            error is DonationsException
+          AppMessageState.error(
+            message: error is DonationsException
                 ? error.message
                 : 'Gagal memuat data donasi.',
-            icon: Icons.cloud_off_outlined,
-            action: TextButton(
-              onPressed: _refresh,
-              child: const Text('Coba lagi'),
-            ),
+            onRetry: _refresh,
           ),
         ];
       } else {

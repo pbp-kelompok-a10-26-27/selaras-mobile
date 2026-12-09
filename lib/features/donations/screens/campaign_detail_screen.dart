@@ -77,9 +77,9 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                         runSpacing: 4,
                         children: [
                           if (campaign.startsAt case final date?)
-                            Text('Mulai ${donationDate(context, date)}'),
+                            Text('Mulai ${donationDate(date)}'),
                           if (campaign.endsAt case final date?)
-                            Text('Berakhir ${donationDate(context, date)}'),
+                            Text('Berakhir ${donationDate(date)}'),
                         ],
                       ),
                     ],
@@ -139,7 +139,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                                   ),
                                   if (donor.verifiedAt case final date?)
                                     Text(
-                                      donationTimestamp(context, date),
+                                      donationTimestamp(date),
                                       style: theme.textTheme.bodySmall
                                           ?.copyWith(
                                             color: AppColors.textMuted,

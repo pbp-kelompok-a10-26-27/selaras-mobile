@@ -6,6 +6,8 @@ import 'support/fake_admin.dart';
 import 'support/fake_backend.dart';
 import 'support/fake_home.dart';
 
+import 'package:selaras_mobile/features/articles/screens/article_review_screen.dart';
+
 Finder title(String text) =>
     find.descendant(of: find.byType(AppBar), matching: find.text(text));
 
@@ -27,6 +29,11 @@ Finder input(String key) => find.descendant(
   of: find.byKey(Key(key)),
   matching: find.byType(TextField),
   matchRoot: true,
+);
+
+Finder shortcut(String label) => find.descendant(
+  of: find.byKey(const Key('shortcuts')),
+  matching: find.text(label),
 );
 
 void main() {
@@ -59,12 +66,10 @@ void main() {
   }
 
   group('access', () {
-    testWidgets('is in the drawer for admins', (tester) async {
+    testWidgets('is on Beranda for admins', (tester) async {
       await pumpApp(tester, backend: backend, session: adminSession);
-      await tester.tap(find.byTooltip('Open navigation menu'));
-      await tester.pumpAndSettle();
 
-      await tapAndSettle(tester, find.text('Dashboard Admin'));
+      await tapAndSettle(tester, shortcut('Admin'));
 
       expect(title('Dashboard Admin'), findsOneWidget);
       expect(find.text('Perlu tindakan'), findsOneWidget);
@@ -74,12 +79,10 @@ void main() {
       backend = FakeBackend();
       FakeHome(backend);
       await pumpApp(tester, backend: backend, session: savedSession());
-      await tester.tap(find.byTooltip('Open navigation menu'));
-      await tester.pumpAndSettle();
 
-      expect(find.text('Dashboard Admin'), findsNothing);
+      expect(shortcut('Admin'), findsNothing);
 
-      Navigator.of(tester.element(find.byType(Drawer)))
+      Navigator.of(tester.element(find.byKey(const Key('home-screen'))))
           .pushNamed(AppRoutes.dashboard);
       await tester.pumpAndSettle();
       expect(find.text('Khusus admin'), findsOneWidget);
@@ -96,9 +99,9 @@ void main() {
 
       expect(title('Dashboard Admin'), findsOneWidget);
       expect(find.text('Tiket belum diambil'), findsOneWidget);
-      expect(find.text('Rp150.000 menunggu'), findsOneWidget);
+      expect(find.text('Rp 150.000 menunggu'), findsOneWidget);
       expect(find.text('Pengguna baru'), findsOneWidget);
-      expect(find.text('Rp250.000'), findsOneWidget);
+      expect(find.text('Rp 250.000'), findsOneWidget);
 
       await tapAndSettle(tester, find.text('Tiket belum diambil'));
       expect(title('Tiket Bantuan'), findsOneWidget);
@@ -120,6 +123,16 @@ void main() {
         expect(title(page), findsOneWidget, reason: key);
         await back(tester);
       }
+    });
+  });
+
+  group('articles', () {
+    testWidgets('reviews waiting articles without leaving the app', (
+      tester,
+    ) async {
+      await openSection(tester, 'articles');
+      await tapAndSettle(tester, find.text('Review artikel'));
+      expect(find.byType(ArticleReviewScreen), findsOneWidget);
     });
   });
 
@@ -290,7 +303,7 @@ void main() {
       await openSection(tester, 'users');
       await tapAndSettle(tester, find.text('Budi'));
       expect(find.text('Bersihkan Sungai'), findsOneWidget);
-      expect(find.text('Rp75.000'), findsWidgets);
+      expect(find.text('Rp 75.000'), findsWidgets);
 
       await tapAndSettle(tester, find.text('Jadikan admin'));
       await tapAndSettle(tester, find.text('Ya, jadikan admin'));
@@ -321,7 +334,7 @@ void main() {
     await back(tester);
     await tapAndSettle(tester, section('donations'));
     expect(find.text('Bersihkan Sungai'), findsOneWidget);
-    expect(find.text('Rp1.250.000 dari Rp5.000.000'), findsOneWidget);
+    expect(find.text('Rp 1.250.000 dari Rp 5.000.000'), findsOneWidget);
     expect(find.text('3 donasi menunggu'), findsOneWidget);
   });
 

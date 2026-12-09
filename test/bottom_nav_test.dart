@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:selaras_mobile/core/network/api_check.dart';
 import 'package:selaras_mobile/core/widgets/app_bottom_nav.dart';
 
 import 'support/fake_backend.dart';
@@ -27,10 +24,7 @@ void main() {
   setUp(() {
     backend = FakeBackend();
     FakeProfile(backend);
-    ApiCheck.clientFactory = () =>
-        MockClient((_) async => jsonResponse({'detail': 'no token'}, 401));
   });
-  tearDown(() => ApiCheck.clientFactory = http.Client.new);
 
   testWidgets('switches between the top-level pages without stacking them', (
     tester,

@@ -19,6 +19,9 @@ import '../support/fake_backend.dart';
 
 import 'fixtures.dart';
 
+import 'package:selaras_mobile/core/widgets/app_states.dart';
+import 'package:selaras_mobile/core/widgets/app_button.dart';
+
 Future<void> pumpAuthor(
   WidgetTester tester,
   Future<http.Response> Function(http.Request) handler, {
@@ -115,7 +118,7 @@ void main() {
         );
       });
       await tester.pumpAndSettle();
-      await tapVisible(tester, find.text('My Articles'));
+      await tapVisible(tester, find.text('Artikel Saya'));
       expect(find.textContaining('HTTP 503'), findsOneWidget);
       await tapVisible(tester, find.text('Coba lagi'));
       expect(find.text('Terbit (1)'), findsOneWidget);
@@ -137,7 +140,7 @@ void main() {
 
       await tester.tap(find.text('Menunggu review (0)'));
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppListSkeleton), findsOneWidget);
       // Choose a newer filter while the old request is still pending.
       await tapVisible(tester, find.text('Perlu revisi (1)'));
       expect(filters.last, 'REJECTED');
@@ -148,6 +151,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Artikel perlu revisi'), findsOneWidget);
       final before = filters.length;
+      // Pull-to-refresh only starts from the very top of the list
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
       await tester.drag(find.byType(CustomScrollView), const Offset(0, 450));
       await tester.pumpAndSettle();
       expect(filters, hasLength(before + 1));
@@ -196,7 +205,7 @@ void main() {
         return metadata(request) ?? jsonResponse([]);
       });
       await tester.pumpAndSettle();
-      await tapVisible(tester, find.text('My Articles'));
+      await tapVisible(tester, find.text('Artikel Saya'));
       expect(find.text('Kamu belum punya artikel.'), findsOneWidget);
       await tapVisible(tester, find.text('Buat artikel'));
       expect(formCategories, 1);
@@ -321,16 +330,16 @@ void main() {
 
       await tapVisible(tester, find.widgetWithText(TextButton, 'Hapus'));
       expect(find.text('Hapus artikel?'), findsOneWidget);
-      await tapVisible(tester, find.text('Batal'));
+      await tapVisible(tester, find.text('Nggak jadi'));
       expect(deletes, 0);
       await tapVisible(tester, find.widgetWithText(TextButton, 'Hapus'));
-      await tapVisible(tester, find.widgetWithText(FilledButton, 'Hapus'));
+      await tapVisible(tester, find.widgetWithText(AppButton, 'Hapus'));
       expect(find.text('Akses ditolak.'), findsOneWidget);
       expect(find.text('Judul baru'), findsOneWidget);
 
       deny = false;
       await tapVisible(tester, find.widgetWithText(TextButton, 'Hapus'));
-      await tapVisible(tester, find.widgetWithText(FilledButton, 'Hapus'));
+      await tapVisible(tester, find.widgetWithText(AppButton, 'Hapus'));
       expect(mutations, [
         'PUT /api/v1/articles/detail/lama/',
         'DELETE /api/v1/articles/detail/baru/',
@@ -412,7 +421,7 @@ void main() {
         return metadata(request) ?? jsonResponse([]);
       }, guest: true);
       await tester.pumpAndSettle();
-      expect(find.text('My Articles'), findsNothing);
+      expect(find.text('Artikel Saya'), findsNothing);
       expect(paths, isNot(contains('/api/v1/articles/mine/')));
     },
   );

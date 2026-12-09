@@ -12,7 +12,6 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/app_states.dart';
 import '../../../core/widgets/feedback.dart';
-import '../../../core/widgets/left_drawer.dart';
 import '../../../core/widgets/motion.dart';
 import '../models/app_user.dart';
 import '../state/auth_scope.dart';
@@ -104,11 +103,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
     if (user == null) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Akun'),
-          backgroundColor: AppColors.secondary700,
-        ),
-        drawer: const LeftDrawer(),
+        appBar: AppBar(title: const Text('Akun')),
         bottomNavigationBar: bottomNav,
         body: const _SignedOut(),
       );
@@ -119,14 +114,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
       builder: (context, constraints) {
         final wide = Breakpoints.isWide(constraints.maxWidth);
         return Scaffold(
-          drawer: const LeftDrawer(),
           bottomNavigationBar: bottomNav,
-          appBar: wide
-              ? AppBar(
-                  title: const Text('Akun'),
-                  backgroundColor: AppColors.secondary700,
-                )
-              : null,
+          appBar: wide ? AppBar(title: const Text('Akun')) : null,
           body: ListenableBuilder(
             listenable: profile,
             builder: (context, _) => wide
@@ -151,8 +140,6 @@ class _AccountsScreenState extends State<AccountsScreen> {
         slivers: [
           SliverAppBar(
             pinned: true,
-            backgroundColor: AppColors.secondary700,
-            surfaceTintColor: Colors.transparent,
             title: AnimatedSwitcher(
               duration: reduceMotion(context)
                   ? Duration.zero

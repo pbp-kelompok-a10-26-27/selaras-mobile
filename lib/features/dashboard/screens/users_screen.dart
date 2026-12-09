@@ -15,10 +15,7 @@ class UsersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pengguna'),
-        backgroundColor: AppColors.secondary700,
-      ),
+      appBar: AppBar(title: const Text('Pengguna')),
       body: AdminList<AdminUser>(
         path: 'users/',
         read: AdminUser.fromJson,

@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:selaras_mobile/core/constants/app_colors.dart';
 import 'package:selaras_mobile/core/navigation/route_names.dart';
-import 'package:selaras_mobile/core/network/api_check.dart';
 import 'package:selaras_mobile/core/widgets/app_button.dart';
 import 'package:selaras_mobile/core/widgets/app_select_field.dart';
 import 'package:selaras_mobile/features/accounts/data/avatar_picker.dart';
@@ -75,12 +72,9 @@ void main() {
     backend = FakeBackend();
     profile = FakeProfile(backend);
     AvatarPicker.instance = picker = _FakePicker();
-    ApiCheck.clientFactory = () =>
-        MockClient((_) async => jsonResponse({'detail': 'no token'}, 401));
   });
   tearDown(() {
     AvatarPicker.instance = original;
-    ApiCheck.clientFactory = http.Client.new;
   });
 
   Future<void> openAccount(
@@ -218,7 +212,7 @@ void main() {
 
       await tapAndSettle(tester, find.text('Artikel dibaca'));
 
-      expect(title('Articles & Education'), findsOneWidget);
+      expect(title('Artikel'), findsOneWidget);
     });
 
     testWidgets('a badge opens its details right there', (tester) async {
@@ -264,13 +258,17 @@ void main() {
   group('finishing touches', () {
     testWidgets('account pages share one header colour', (tester) async {
       await openAccount(tester);
-      Color? header() =>
-          tester.widget<AppBar>(find.byType(AppBar).last).backgroundColor;
+      // What is painted: the page's own colour, or the theme's
+      Color? header() {
+        final bar = find.byType(AppBar).last;
+        return tester.widget<AppBar>(bar).backgroundColor ??
+            Theme.of(tester.element(bar)).appBarTheme.backgroundColor;
+      }
 
       for (final shortcut in ['Edit profil', 'Lencana', 'Kata sandi']) {
         await tapAndSettle(tester, find.text(shortcut));
         if (shortcut != 'Kata sandi') {
-          expect(header(), AppColors.secondary700, reason: shortcut);
+          expect(header(), AppColors.neutralSurface, reason: shortcut);
         }
         await back(tester);
       }
@@ -549,7 +547,7 @@ void main() {
       expect(find.text('Lencana Hemat Air'), findsOneWidget);
       await tapAndSettle(tester, button('Cari challenge'));
 
-      expect(title('Green Challenges'), findsOneWidget);
+      expect(title('Challenge'), findsOneWidget);
     });
 
     testWidgets('adds columns as the screen gets wider', (tester) async {

@@ -6,7 +6,7 @@ import '../../../core/navigation/route_names.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../models/app_user.dart';
-import '../utils/dates.dart';
+import '../../../core/utils/dates.dart';
 import 'account_header.dart';
 import 'logout.dart';
 

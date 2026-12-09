@@ -49,10 +49,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
     final profile = _profile!;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Lencana'),
-        backgroundColor: AppColors.secondary700,
-      ),
+      appBar: AppBar(title: const Text('Lencana')),
       body: ListenableBuilder(
         listenable: profile,
         builder: (context, _) => ListView(

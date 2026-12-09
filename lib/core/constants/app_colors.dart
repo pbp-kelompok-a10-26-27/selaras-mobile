@@ -49,8 +49,22 @@ class AppColors {
   static const Color neutral800 = Color(0xFF737270);
   static const Color neutral900 = Color(0xFF595957);
 
-  // Accent used by the password strength meter
+  // Accent used by the password strength meter and warnings
   static const Color orange = Color(0xFFFFA756);
+
+  // Warning, for things that are coming up or need attention
+  static const Color warningSurface = Color(0xFFFFF7ED);
+  static const Color warningBorder = Color(0xFFFDBA74);
+  static const Color warningText = Color(0xFF9A3412);
+
+  // Gold badges
+  static const Color goldSurface = Color(0xFFFEF3C7);
+  static const Color gold = Color(0xFFF59E0B);
+  static const Color goldText = Color(0xFF92400E);
+
+  // Water-themed article covers
+  static const Color waterSurface = Color(0xFFEEF7FB);
+  static const Color water = Color(0xFFCEE5F2);
 
   // Neutrals & Surfaces
   static const Color neutralBackground = Color(0xFFFFFFFE);

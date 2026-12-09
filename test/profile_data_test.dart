@@ -8,7 +8,7 @@ import 'package:selaras_mobile/features/accounts/data/session_store.dart';
 import 'package:selaras_mobile/features/accounts/state/auth_controller.dart';
 import 'package:selaras_mobile/features/accounts/state/profile_controller.dart';
 import 'package:selaras_mobile/features/accounts/utils/avatar_crop.dart';
-import 'package:selaras_mobile/features/accounts/utils/dates.dart';
+import 'package:selaras_mobile/core/utils/dates.dart';
 
 import 'support/fake_backend.dart';
 import 'support/fake_profile.dart';

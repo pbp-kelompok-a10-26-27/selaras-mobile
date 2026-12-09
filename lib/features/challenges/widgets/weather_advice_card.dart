@@ -174,11 +174,9 @@ class WeatherAdviceCard extends StatelessWidget {
                   ),
                   minimumSize: const Size(0, 32),
                   textStyle: const TextStyle(
+                    fontFamily: AppFonts.sans,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
               ),

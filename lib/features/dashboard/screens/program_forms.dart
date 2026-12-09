@@ -10,7 +10,7 @@ import '../../../core/widgets/feedback.dart';
 import '../../accounts/data/auth_api.dart';
 import '../../accounts/screens/auth_form_mixin.dart';
 import '../../accounts/state/auth_scope.dart';
-import '../../accounts/utils/dates.dart';
+import '../../../core/utils/dates.dart';
 import '../../accounts/widgets/badge_medal.dart';
 import '../data/admin_api.dart';
 import '../models/admin_models.dart';
@@ -97,7 +97,6 @@ mixin _ProgramForm<T extends StatefulWidget> on State<T>, AuthFormMixin<T> {
   }) => Scaffold(
     appBar: AppBar(
       title: Text(title),
-      backgroundColor: AppColors.secondary700,
       actions: [
         if (onDelete != null)
           IconButton(

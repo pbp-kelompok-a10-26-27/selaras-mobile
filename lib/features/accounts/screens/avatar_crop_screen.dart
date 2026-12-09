@@ -138,10 +138,7 @@ class _AvatarCropScreenState extends State<AvatarCropScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Atur fotomu'),
-        backgroundColor: AppColors.secondary700,
-      ),
+      appBar: AppBar(title: const Text('Atur fotomu')),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

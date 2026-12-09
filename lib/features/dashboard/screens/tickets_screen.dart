@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../helpdesk/models/ticket.dart';
 import '../../helpdesk/widgets/ticket_card.dart';
 import '../models/admin_models.dart';
@@ -17,10 +16,7 @@ class TicketsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tiket Bantuan'),
-        backgroundColor: AppColors.secondary700,
-      ),
+      appBar: AppBar(title: const Text('Tiket Bantuan')),
       body: AdminList<AdminTicket>(
         path: 'helpdesk/tickets/',
         statsPath: 'helpdesk/tickets/stats/',

@@ -121,7 +121,7 @@ void main() {
       expect(badge(tester), '1');
 
       await tapAndSettle(tester, find.text('Buka Feed'));
-      expect(title('Community Feed'), findsOneWidget);
+      expect(title('Feed'), findsOneWidget);
       await back(tester);
       expect(title('Notifikasi'), findsOneWidget);
       expect(unreadDot('n-like'), findsNothing);

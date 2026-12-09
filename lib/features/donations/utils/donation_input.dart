@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../../../core/utils/rupiah.dart' show groupThousands;
+
 const proofExtensions = [
   'bmp',
   'gif',
@@ -55,13 +57,10 @@ String? validateProof(String name, int size, [Uint8List? bytes]) {
   return matches ? null : 'Isi file tidak sesuai dengan jenis filenya.';
 }
 
+/// Donation amounts travel in sen (cents); the rest follows [groupThousands].
 String rupiah(int sen) {
-  final digits = (sen.abs() ~/ 100).toString();
-  final grouped = digits.replaceAllMapped(
-    RegExp(r'(?<=\d)(?=(\d{3})+$)'),
-    (_) => '.',
-  );
   final fraction = sen.abs() % 100;
   final suffix = fraction == 0 ? '' : ',${fraction.toString().padLeft(2, '0')}';
-  return '${sen < 0 ? '-' : ''}Rp $grouped$suffix';
+  final whole = groupThousands(sen.abs() ~/ 100);
+  return '${sen < 0 ? '-' : ''}Rp $whole$suffix';
 }

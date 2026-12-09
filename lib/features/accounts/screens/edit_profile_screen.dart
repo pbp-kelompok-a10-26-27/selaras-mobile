@@ -282,10 +282,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         if (!didPop && !submitting) _confirmDiscard();
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Edit profil'),
-          backgroundColor: AppColors.secondary700,
-        ),
+        appBar: AppBar(title: const Text('Edit profil')),
         body: SafeArea(
           child: Column(
             children: [

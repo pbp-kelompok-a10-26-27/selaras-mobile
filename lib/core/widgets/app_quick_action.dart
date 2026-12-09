@@ -3,9 +3,17 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import 'pressable.dart';
 
+import 'package:flutter_svg/flutter_svg.dart';
+
+import 'home_icons.dart';
+
 /// A round shortcut with its name underneath, as in a wallet card.
 class AppQuickAction extends StatelessWidget {
-  final IconData icon;
+  /// A flat icon in a soft circle; ignored when there is an [illustration].
+  final IconData? icon;
+
+  /// A 3D picture, shown as it is.
+  final HomeIcon? illustration;
   final String label;
   final VoidCallback onTap;
 
@@ -14,11 +22,15 @@ class AppQuickAction extends StatelessWidget {
 
   const AppQuickAction({
     super.key,
-    required this.icon,
+    this.icon,
+    this.illustration,
     required this.label,
     required this.onTap,
     this.badge = 0,
-  });
+  }) : assert(
+         icon != null || illustration != null,
+         'Give an icon or a picture',
+       );
 
   @override
   Widget build(BuildContext context) {
@@ -39,19 +51,40 @@ class AppQuickAction extends StatelessWidget {
                     count: badge,
                     isLabelVisible: badge > 0,
                     backgroundColor: AppColors.tertiary700,
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary200,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 22,
-                        color: AppColors.secondary700,
-                      ),
-                    ),
+                    child: illustration != null
+                        ? DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(19),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.secondary900.withValues(
+                                    alpha: .18,
+                                  ),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: SvgPicture.asset(
+                              illustration!.asset,
+                              width: 52,
+                              height: 52,
+                              excludeFromSemantics: true,
+                            ),
+                          )
+                        : Container(
+                            width: 48,
+                            height: 48,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary200,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              icon,
+                              size: 22,
+                              color: AppColors.secondary700,
+                            ),
+                          ),
                   ),
                   const SizedBox(height: 6),
                   Text(

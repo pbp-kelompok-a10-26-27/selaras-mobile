@@ -42,6 +42,7 @@ dependencies:
   file_selector: ^1.1.0
   web: ^1.1.2
   image_picker: ^1.2.4
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -67,6 +68,7 @@ flutter:
 
   assets:
     - assets/images/logo.png
+    - assets/icons/home/
 
   # Plus Jakarta Sans (SIL OFL, see assets/fonts/OFL.txt). The display face,
   # Transcity, is loaded at runtime like on the web: see core/theme/app_fonts.dart.

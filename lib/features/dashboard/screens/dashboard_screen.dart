@@ -6,7 +6,6 @@ import '../../../core/utils/rupiah.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_quick_action.dart';
 import '../../../core/widgets/app_states.dart';
-import '../../../core/widgets/left_drawer.dart';
 import '../../accounts/state/auth_scope.dart';
 import '../../accounts/widgets/profile_icons.dart';
 import '../data/admin_api.dart';
@@ -42,11 +41,7 @@ class DashboardScreen extends StatelessWidget {
     final auth = AuthScope.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard Admin'),
-        backgroundColor: AppColors.secondary700,
-      ),
-      drawer: const LeftDrawer(),
+      appBar: AppBar(title: const Text('Dashboard Admin')),
       body: auth.user?.isAdmin ?? false
           ? AdminLoader<Overview>(
               load: () => AdminApi(auth).get('overview/', Overview.fromJson),

@@ -9,7 +9,7 @@ import '../../../core/widgets/motion.dart';
 import '../data/auth_api.dart';
 import '../models/badge_collection.dart';
 import '../state/profile_controller.dart';
-import '../utils/dates.dart';
+import '../../../core/utils/dates.dart';
 import 'badge_medal.dart';
 
 /// Shows [earnedBadgeId] beside the name (`null` hides it), offering to undo.

@@ -9,7 +9,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../accounts/data/auth_api.dart';
 import '../../accounts/state/auth_scope.dart';
-import '../../accounts/utils/dates.dart';
+import '../../../core/utils/dates.dart';
 import '../data/admin_api.dart';
 import '../models/admin_models.dart';
 import '../widgets/admin_widgets.dart';
@@ -70,10 +70,7 @@ class _AdminUserScreenState extends State<AdminUserScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail pengguna'),
-        backgroundColor: AppColors.secondary700,
-      ),
+      appBar: AppBar(title: const Text('Detail pengguna')),
       body: AdminLoader<AdminUserDetail>(
         load: () =>
             AdminApi(AuthScope.of(context))

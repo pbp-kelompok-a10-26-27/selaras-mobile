@@ -6,7 +6,7 @@ import '../../../core/utils/rupiah.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_progress_bar.dart';
 import '../../../core/widgets/app_segmented.dart';
-import '../../accounts/utils/dates.dart';
+import '../../../core/utils/dates.dart';
 import '../../accounts/widgets/badge_medal.dart';
 import '../models/admin_models.dart';
 import '../widgets/admin_list.dart';
@@ -44,13 +44,8 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Challenge & Lencana'),
-        backgroundColor: AppColors.secondary700,
-      ),
+      appBar: AppBar(title: const Text('Challenge & Lencana')),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.secondary700,
-        foregroundColor: AppColors.neutral50,
         icon: const Icon(LucideIcons.plus),
         label: Text(_create[_tab]),
         onPressed: () => _open(switch (_tab) {

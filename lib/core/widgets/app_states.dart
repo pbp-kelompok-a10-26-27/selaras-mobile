@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../constants/app_colors.dart';
 import 'app_button.dart';
@@ -20,6 +21,17 @@ class AppMessageState extends StatelessWidget {
     this.actionLabel,
     this.onAction,
   });
+
+  /// Loading failed: show why and let the user try again.
+  const AppMessageState.error({
+    super.key,
+    required this.message,
+    required VoidCallback onRetry,
+    this.title = 'Gagal memuat',
+    String retryLabel = 'Coba lagi',
+  }) : icon = LucideIcons.wifiOff,
+       actionLabel = retryLabel,
+       onAction = onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -119,6 +131,39 @@ class _AppSkeletonState extends State<AppSkeleton>
           ),
           borderRadius: BorderRadius.circular(widget.radius),
         ),
+      ),
+    );
+  }
+}
+
+/// Card-sized placeholders shown while a list or page loads.
+class AppListSkeleton extends StatelessWidget {
+  final int count;
+  final double height;
+
+  /// Read out by screen readers while loading.
+  final String semanticsLabel;
+
+  const AppListSkeleton({
+    super.key,
+    this.count = 3,
+    this.height = 110,
+    this.semanticsLabel = 'Memuat',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticsLabel,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < count; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: AppSkeleton(height: height),
+            ),
+        ],
       ),
     );
   }

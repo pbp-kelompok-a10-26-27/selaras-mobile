@@ -256,9 +256,6 @@ class _CheckInFormSheetState extends State<_CheckInFormSheet> {
                         foregroundColor: AppColors.secondary800,
                         side: const BorderSide(color: AppColors.neutral400),
                         padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
                       ),
                       child: const Text('Batal'),
                     ),
@@ -274,7 +271,7 @@ class _CheckInFormSheetState extends State<_CheckInFormSheet> {
                               dimension: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: AppColors.neutral50,
                               ),
                             )
                           : const Icon(LucideIcons.save, size: 16),
@@ -283,9 +280,6 @@ class _CheckInFormSheetState extends State<_CheckInFormSheet> {
                         backgroundColor: AppColors.secondary700,
                         foregroundColor: AppColors.neutral50,
                         padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
                       ),
                     ),
                   ),

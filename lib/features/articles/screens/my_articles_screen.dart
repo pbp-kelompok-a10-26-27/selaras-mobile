@@ -9,6 +9,8 @@ import '../models/article.dart';
 import '../widgets/article_theme.dart';
 import '../../../core/constants/app_colors.dart';
 import 'article_editor_screen.dart';
+import '../../../core/widgets/app_states.dart';
+import '../../../core/widgets/app_bottom_sheet.dart';
 
 class MyArticlesScreen extends StatefulWidget {
   final ArticleApi api;
@@ -109,24 +111,14 @@ class _MyArticlesScreenState extends State<MyArticlesScreen> {
     }
     setState(() => _busy = true);
     try {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Hapus artikel?'),
-          content: Text('“${article.title}” akan dihapus permanen.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Hapus'),
-            ),
-          ],
-        ),
+      final confirmed = await showConfirmSheet(
+        context,
+        title: 'Hapus artikel?',
+        message: '“${article.title}” akan dihapus permanen.',
+        confirmLabel: 'Hapus',
+        danger: true,
       );
-      if (confirmed != true || !mounted || auth.token != token) return;
+      if (!confirmed || !mounted || auth.token != token) return;
       await widget.api.deleteArticle(article.slug, token: token);
       if (!mounted || auth.token != token) return;
       _message('Artikel dihapus.');
@@ -156,14 +148,12 @@ class _MyArticlesScreenState extends State<MyArticlesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ArticleTheme(builder: _build);
-
-  Widget _build(BuildContext context) {
+  Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('My Articles')),
+        appBar: AppBar(title: const Text('Artikel Saya')),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -232,22 +222,12 @@ class _MyArticlesScreenState extends State<MyArticlesScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             sliver: switch ((_loading, _error, data?.results)) {
               (true, _, _) => const SliverToBoxAdapter(
-                child: Center(
-                  child: CircularProgressIndicator(
-                    semanticsLabel: 'Memuat artikel milikmu',
-                  ),
+                child: AppListSkeleton(
+                  semanticsLabel: 'Memuat artikel milikmu',
                 ),
               ),
               (_, final String error, _) => SliverToBoxAdapter(
-                child: Column(
-                  children: [
-                    Text(error, textAlign: TextAlign.center),
-                    TextButton(
-                      onPressed: _load,
-                      child: const Text('Coba lagi'),
-                    ),
-                  ],
-                ),
+                child: AppMessageState.error(message: error, onRetry: _load),
               ),
               (_, _, final List<OwnedArticle> articles)
                   when articles.isNotEmpty =>
